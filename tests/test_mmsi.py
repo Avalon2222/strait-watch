@@ -110,3 +110,14 @@ def test_mmsi_teks_berakhiran_titik_nol():
     assert mmsi.negara_bendera("525001234.0") == "Indonesia"
     assert mmsi.jenis_mmsi("525001234.0") == "Kapal"
     assert mmsi.negara_bendera("525001234.5") == mmsi.TIDAK_DIKETAHUI
+
+
+@pytest.mark.parametrize("kode", [-1, 100, 255, 1000])
+def test_kode_tipe_di_luar_0_99_tidak_diketahui(kode):
+    assert mmsi.kategori_tipe(kode) == mmsi.TIDAK_DIKETAHUI
+    assert mmsi.nama_tipe(kode) == mmsi.TIDAK_DIKETAHUI
+
+
+def test_kode_tipe_batas_99_masih_lainnya():
+    assert mmsi.kategori_tipe(99) == mmsi.KATEGORI_LAIN
+    assert mmsi.nama_tipe(99) == "Lainnya (kode 99)"

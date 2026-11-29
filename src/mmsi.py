@@ -217,7 +217,8 @@ NAMA_TIPE: dict[int, str] = {
 def kategori_tipe(kode: int | float | None) -> str:
     """Kode tipe kapal AIS (0-99) menjadi kategori ringkas untuk legenda."""
     k = _kode_int(kode)
-    if k is None or k <= 0:
+    # Kode tipe AIS hanya 0-99; di luar itu data rusak, bukan kategori "Lainnya".
+    if k is None or k <= 0 or k > 99:
         return TIDAK_DIKETAHUI
     if k in KODE_TUNGGAL:
         return KODE_TUNGGAL[k]
@@ -230,7 +231,7 @@ def kategori_tipe(kode: int | float | None) -> str:
 def nama_tipe(kode: int | float | None) -> str:
     """Nama tipe yang lebih rinci, misalnya 'Tanker (kargo berbahaya kategori A)'."""
     k = _kode_int(kode)
-    if k is None:
+    if k is None or k < 0 or k > 99:
         return TIDAK_DIKETAHUI
     if k in NAMA_TIPE:
         return NAMA_TIPE[k]
