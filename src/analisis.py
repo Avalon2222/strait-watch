@@ -186,6 +186,10 @@ def grid_kepadatan(df: pd.DataFrame, ukuran_deg: float = 0.25) -> pd.DataFrame:
     if df.empty:
         return pd.DataFrame(columns=["lat_tengah", "lon_tengah", "titik", "kapal"])
     g = df[["lat", "lon", "mmsi"]].dropna().copy()
+    # Koordinat tak hingga (data rusak) lolos dari dropna dan membuat sel dengan pusat (inf, inf).
+    g = g[np.isfinite(g["lat"]) & np.isfinite(g["lon"])]
+    if g.empty:
+        return pd.DataFrame(columns=["lat_tengah", "lon_tengah", "titik", "kapal"])
     g["lat_sel"] = np.floor(g["lat"] / ukuran_deg)
     g["lon_sel"] = np.floor(g["lon"] / ukuran_deg)
     agg = g.groupby(["lat_sel", "lon_sel"]).agg(titik=("mmsi", "size"), kapal=("mmsi", "nunique")).reset_index()

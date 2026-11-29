@@ -104,3 +104,10 @@ def test_perkaya_sog_tidak_tersedia_tidak_jadi_kecepatan():
     assert pd.isna(d.loc[0, "kecepatan_kmh"]) and d.loc[0, "fase"] == "Tidak diketahui"
     assert d.loc[0, "arah"] == 10.0  # tidak dianggap bergerak, pakai heading
     assert d.loc[1, "kecepatan_kmh"] == round(8.0 * analisis.KNOT_KE_KMH, 1)
+
+
+def test_grid_kepadatan_lewati_koordinat_tak_hingga():
+    df = pd.DataFrame({"mmsi": ["a", "b", "c"], "lat": [1.0, np.inf, 1.1], "lon": [103.0, 103.0, -np.inf]})
+    g = analisis.grid_kepadatan(df, 0.5)
+    assert len(g) == 1 and g.loc[0, "kapal"] == 1
+    assert np.isfinite(g[["lat_tengah", "lon_tengah"]].to_numpy()).all()
