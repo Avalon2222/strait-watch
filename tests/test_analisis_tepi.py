@@ -88,3 +88,19 @@ def test_perkaya_mmsi_float_dirapikan():
 def test_label_lokasi_koordinat_tak_hingga():
     assert analisis.label_lokasi(np.inf, 103.8, PELABUHAN_UJI) == "Lokasi tidak diketahui"
     assert analisis.label_lokasi(1.0, -np.inf, PELABUHAN_UJI) == "Lokasi tidak diketahui"
+
+
+def test_fase_pelayaran_sog_tidak_tersedia_atau_rusak():
+    assert analisis.fase_pelayaran(102.3) == "Tidak diketahui"
+    assert analisis.fase_pelayaran(-1.0) == "Tidak diketahui"
+    assert analisis.fase_pelayaran(np.inf) == "Tidak diketahui"
+    assert analisis.fase_pelayaran(102.2) == "Berlayar"
+
+
+def test_perkaya_sog_tidak_tersedia_tidak_jadi_kecepatan():
+    df = pd.DataFrame({"mmsi": ["525001234", "525001235"], "lat": [1.0, 1.0], "lon": [103.0, 103.0],
+                       "sog_knot": [102.3, 8.0], "cog": [45.0, 90.0], "heading": [10.0, 90.0], "nama": ["A", "B"]})
+    d = analisis.perkaya(df)
+    assert pd.isna(d.loc[0, "kecepatan_kmh"]) and d.loc[0, "fase"] == "Tidak diketahui"
+    assert d.loc[0, "arah"] == 10.0  # tidak dianggap bergerak, pakai heading
+    assert d.loc[1, "kecepatan_kmh"] == round(8.0 * analisis.KNOT_KE_KMH, 1)
