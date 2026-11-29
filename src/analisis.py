@@ -59,7 +59,9 @@ def fase_pelayaran(sog_knot, status_kode=None) -> str:
         sog_knot = float(sog_knot)
     except (TypeError, ValueError):
         return "Tidak diketahui"
-    if math.isnan(sog_knot):
+    # SOG 102,3 ke atas berarti "tidak tersedia" menurut standar AIS (CSV mentah belum melewati urai_posisi);
+    # negatif atau tak hingga adalah data rusak. Keduanya bukan "Berlayar".
+    if not math.isfinite(sog_knot) or not 0 <= sog_knot < 102.3:
         return "Tidak diketahui"
     if sog_knot < AMBANG_DIAM:
         return "Diam"
@@ -110,7 +112,9 @@ def perkaya(df: pd.DataFrame, pelabuhan: pd.DataFrame | None = None) -> pd.DataF
     d["tipe"] = d["tipe_kode"].map(km.nama_tipe) if "tipe_kode" in d else km.TIDAK_DIKETAHUI
     d["status_nav"] = d["status_nav_kode"].map(km.status_navigasi) if "status_nav_kode" in d else km.STATUS_NAVIGASI[15]
     d["fase"] = [fase_pelayaran(s, k) for s, k in zip(d["sog_knot"], d.get("status_nav_kode", pd.Series([None] * len(d))))]
-    d["kecepatan_kmh"] = (pd.to_numeric(d["sog_knot"], errors="coerce") * KNOT_KE_KMH).round(1)
+    sog = pd.to_numeric(d["sog_knot"], errors="coerce")
+    sog = sog.where((sog >= 0) & (sog < 102.3))
+    d["kecepatan_kmh"] = (sog * KNOT_KE_KMH).round(1)
     # Arah ikon: COG (arah gerak) lebih dipercaya saat kapal bergerak; heading saat diam.
     # Di luar 0-359 berarti "tidak tersedia" (COG 360, heading 511) menurut standar AIS,
     # misalnya dari CSV mentah yang belum melewati urai_posisi; jangan dipakai sebagai arah.
@@ -118,7 +122,7 @@ def perkaya(df: pd.DataFrame, pelabuhan: pd.DataFrame | None = None) -> pd.DataF
     cog = cog.where((cog >= 0) & (cog < 360))
     hdg = pd.to_numeric(d["heading"], errors="coerce")
     hdg = hdg.where((hdg >= 0) & (hdg < 360))
-    bergerak = pd.to_numeric(d["sog_knot"], errors="coerce").fillna(0) >= AMBANG_DIAM
+    bergerak = sog.fillna(0) >= AMBANG_DIAM
     d["arah"] = np.where(bergerak & cog.notna(), cog, hdg.where(hdg.notna(), cog))
     nama = d["nama"].fillna("").astype(str).str.strip()
     d["label"] = nama.where(nama != "", ("MMSI " + d["mmsi"]).where(d["mmsi"] != "", "Tanpa MMSI"))
