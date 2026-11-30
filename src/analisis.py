@@ -304,3 +304,28 @@ def rapikan_tujuan(teks) -> str | None:
     if any(padat.startswith(kode) for kode in _ANCHORAGE_SG):
         return "Singapura"
     return t
+
+
+def cari_kapal(df: pd.DataFrame, teks: str) -> pd.DataFrame:
+    """Saring kapal menurut potongan nama, MMSI, IMO, callsign, atau tujuan (tidak peka huruf besar-kecil).
+
+    Semua kata harus cocok: "tanker sgsin" hanya menampilkan baris yang memuat keduanya.
+    IMO dari CSV (9836799.0) dicocokkan sebagai angka bulat.
+    """
+    kata = str(teks or "").lower().split()
+    if not kata:
+        return df.copy()
+    bagian = []
+    for kolom in ("nama", "label", "mmsi", "callsign", "tujuan", "kategori"):
+        if kolom in df.columns:
+            bagian.append(df[kolom].fillna("").astype(str))
+    if "imo" in df.columns:
+        imo = pd.to_numeric(df["imo"], errors="coerce")
+        bagian.append(imo.map(lambda v: "" if pd.isna(v) else str(int(v))))
+    if not bagian:
+        return df.iloc[0:0].copy()
+    gabung = pd.concat(bagian, axis=1).agg(" ".join, axis=1).str.lower()
+    topeng = pd.Series(True, index=df.index)
+    for k in kata:
+        topeng &= gabung.str.contains(k, regex=False)
+    return df[topeng].copy()

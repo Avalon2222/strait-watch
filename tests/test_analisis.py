@@ -266,3 +266,13 @@ def test_rapikan_tujuan_tidak_menelan_kata_mirip():
     # "SGP" bukan alias; "SEMARANG" diawali "S" tapi bukan Singapura
     assert analisis.rapikan_tujuan("SEMARANG") == "SEMARANG"
     assert analisis.rapikan_tujuan("AEGEAN SEA") == "AEGEAN SEA"
+
+
+def test_cari_kapal_nama_mmsi_imo(kapal):
+    df = kapal.assign(imo=[None, 9836799.0, None, None], tujuan=[None, "SGSIN", "PEBGA", None])
+    assert list(analisis.cari_kapal(df, "sg tanker")["mmsi"]) == ["563000001"]
+    assert list(analisis.cari_kapal(df, "9836799")["mmsi"]) == ["563000001"]
+    assert list(analisis.cari_kapal(df, "371000")["mmsi"]) == ["371000001"]
+    assert list(analisis.cari_kapal(df, "PEBGA")["mmsi"]) == ["371000001"]
+    assert len(analisis.cari_kapal(df, "")) == len(df)
+    assert analisis.cari_kapal(df, "indo sgsin").empty

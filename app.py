@@ -614,7 +614,11 @@ if halaman == H_DATA:
                     "kecepatan_kmh", "cog", "heading", "lat", "lon", "pelabuhan_terdekat", "jarak_pelabuhan_km",
                     "panjang_m", "lebar_m", "sarat_m", "imo", "callsign", "kelas", "waktu_pesan"]
     kolom_tampil = [k for k in kolom_tampil if k in terkini_f.columns]
-    st.dataframe(terkini_f[kolom_tampil].sort_values("label"), width="stretch", hide_index=True, height=420)
+    teks_cari = st.text_input("🔎 Cari nama, MMSI, IMO, callsign, atau tujuan", placeholder="mis. tanker, 563, SGSIN")
+    tabel_cari = analisis.cari_kapal(terkini_f, teks_cari)
+    if teks_cari.strip():
+        st.caption(f"{len(tabel_cari)} dari {len(terkini_f)} baris cocok.")
+    st.dataframe(tabel_cari[kolom_tampil].sort_values("label"), width="stretch", hide_index=True, height=420)
     d1, d2 = st.columns(2)
     d1.download_button("⬇️ Download snapshot terkini (CSV)", terkini_f.to_csv(index=False).encode("utf-8"),
                        "snapshot_terkini.csv", "text/csv", width="stretch")
