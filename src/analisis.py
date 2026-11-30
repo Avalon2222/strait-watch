@@ -266,3 +266,41 @@ def di_dalam_kotak(df: pd.DataFrame, bbox: dict = BBOX_SELAT) -> pd.DataFrame:
     if df.empty:
         return df
     return df[df["lat"].between(bbox["lamin"], bbox["lamax"]) & df["lon"].between(bbox["lomin"], bbox["lomax"])]
+
+
+# Kode labuh jangkar pelabuhan Singapura yang sering diketik awak kapal sebagai tujuan.
+_ANCHORAGE_SG = ("PEBG", "PWBG", "AEPA", "AEPB", "AEW", "AWPB", "AEBC", "AESPA", "EBGA")
+_ALIAS_TUJUAN = {
+    "Singapura": ("SGSIN", "SINGAPORE", "SINGAPURA", "SPORE", "SG"),
+    "Batam": ("IDBTM", "BATAM"),
+    "Port Klang": ("MYPKG", "PORTKLANG", "PTKLANG", "PORTKELANG"),
+    "Tanjung Pelepas": ("MYTPP", "TANJUNGPELEPAS", "TGPELEPAS", "PTP"),
+    "Penang": ("MYPEN", "PENANG"),
+    "Dumai": ("IDDUM", "DUMAI"),
+}
+
+
+def rapikan_tujuan(teks) -> str | None:
+    """Samakan ejaan tujuan AIS yang diketik manual: "SG SIN", "S'PORE", "CNXMN>SGSIN", "PEBGA" -> "Singapura".
+
+    Rute "asal>tujuan" diambil bagian tujuannya. "FOR ORDERS" berarti kapal menunggu perintah pemilik.
+    Ejaan yang tidak dikenal dikembalikan dalam huruf besar tanpa spasi ganda; teks kosong -> None.
+    """
+    if teks is None or (isinstance(teks, float) and np.isnan(teks)):
+        return None
+    t = str(teks).upper().strip()
+    if ">" in t:
+        t = t.rsplit(">", 1)[1].lstrip("=").strip()
+    t = " ".join(t.replace("_", " ").split())
+    if not t:
+        return None
+    if t in ("FOR ORDERS", "FOR ORDER", "ORDERS"):
+        return "Menunggu perintah"
+    padat = "".join(ch for ch in t if ch.isalnum())
+    kata_pertama = "".join(ch for ch in t.split(" ")[0] if ch.isalnum())
+    for nama, alias in _ALIAS_TUJUAN.items():
+        if padat in alias or kata_pertama in alias or any(padat.startswith(a) for a in alias if len(a) >= 5):
+            return nama
+    if any(padat.startswith(kode) for kode in _ANCHORAGE_SG):
+        return "Singapura"
+    return t

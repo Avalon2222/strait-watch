@@ -250,3 +250,19 @@ def test_fase_pelayaran_status_tak_hingga():
     # status inf dulu membuat int() melempar OverflowError dan seluruh tabel gagal diperkaya
     assert analisis.fase_pelayaran(12.0, float("inf")) == "Berlayar"
     assert analisis.fase_pelayaran(0.0, float("-inf")) == "Diam"
+
+
+@pytest.mark.parametrize("mentah, hasil", [
+    ("SGSIN", "Singapura"), ("SG SIN", "Singapura"), ("S'PORE", "Singapura"), ("singapore- aew", "Singapura"),
+    ("CNXMN>SGSIN", "Singapura"), ("CNZOS=>SGSIN", "Singapura"), ("PEBG\"C\"", "Singapura"), ("SG_PEBGA", "Singapura"),
+    ("AWPB", "Singapura"), ("id btm", "Batam"), ("PORT KLANG", "Port Klang"), ("MYTPP", "Tanjung Pelepas"),
+    ("FOR ORDERS", "Menunggu perintah"), ("  mina  al fahl ", "MINA AL FAHL"), ("", None), (None, None),
+])
+def test_rapikan_tujuan(mentah, hasil):
+    assert analisis.rapikan_tujuan(mentah) == hasil
+
+
+def test_rapikan_tujuan_tidak_menelan_kata_mirip():
+    # "SGP" bukan alias; "SEMARANG" diawali "S" tapi bukan Singapura
+    assert analisis.rapikan_tujuan("SEMARANG") == "SEMARANG"
+    assert analisis.rapikan_tujuan("AEGEAN SEA") == "AEGEAN SEA"

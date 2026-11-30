@@ -523,7 +523,7 @@ if halaman == H_SIAPA:
 
         g5, g6 = st.columns(2)
         tujuan = terkini_f.drop_duplicates("mmsi")
-        tujuan = tujuan[tujuan["tujuan"].fillna("").astype(str).str.strip() != ""]
+        tujuan = tujuan.assign(tujuan=tujuan["tujuan"].map(analisis.rapikan_tujuan)).dropna(subset=["tujuan"])
         per_tujuan = analisis.hitung_unik(tujuan, "tujuan", 12)
         if per_tujuan.empty:
             g5.info("Belum ada kapal yang mengirim tujuan (pesan statis datang tiap 6 menit).")
@@ -538,7 +538,8 @@ if halaman == H_SIAPA:
             g6.plotly_chart(grafik_batang(per_kat_indo, "kapal", "kategori", "Kapal berbendera Indonesia menurut jenis",
                                           warna=[peta.warna_kategori(k) for k in per_kat_indo["kategori"]], hover="persen"),
                             width="stretch")
-        st.caption("Tujuan diketik manual oleh awak kapal, sehingga ejaannya beragam (SINGAPORE, SG SIN, S'PORE).")
+        st.caption("Tujuan diketik manual oleh awak kapal, sehingga ejaannya beragam (SINGAPORE, SG SIN, S'PORE). "
+                   "Ejaan umum dan kode labuh jangkar Singapura (PEBGA, AEW, ...) sudah disamakan.")
 
     if mode_belajar:
         with st.expander("🎓 Mengapa menghitung kapal unik, bukan baris, dan apa itu bendera kemudahan?"):
