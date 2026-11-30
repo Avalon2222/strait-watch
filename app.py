@@ -144,8 +144,8 @@ with st.sidebar:
                        help="Makin lama mendengarkan, makin banyak kapal (terutama yang berlabuh) yang sempat melapor.",
                        disabled=not sumber_pilihan.startswith("Live"))
     kol_a, kol_b = st.columns(2)
-    refresh = kol_a.button("🔄 Refresh", use_container_width=True, help="Dengarkan aliran lagi dan ambil snapshot baru.")
-    if kol_b.button("🧹 Clear trail", use_container_width=True, help="Kosongkan jejak yang terkumpul di mode live."):
+    refresh = kol_a.button("🔄 Refresh", width="stretch", help="Dengarkan aliran lagi dan ambil snapshot baru.")
+    if kol_b.button("🧹 Clear trail", width="stretch", help="Kosongkan jejak yang terkumpul di mode live."):
         st.session_state.pop("jejak_live", None)
 
     pelabuhan = pelabuhan_df()
@@ -357,7 +357,7 @@ if halaman == H_TRANSIT:
         fig.update_layout(template=TEMPLATE, title=f"Transit harian {id_ke_nama[pilih_id]}", height=420,
                           margin=dict(l=10, r=10, t=50, b=10), legend=dict(orientation="h", y=1.08, x=1, xanchor="right"),
                           yaxis_title="kapal per hari", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         if pilih_id == "chokepoint5":
             st.caption("⚠️ Angka Selat Malaka naik sekitar 30% dalam satu bulan pada November 2021, sementara selat lain tidak. "
                        "Lompatan setajam itu lebih mungkin berasal dari perubahan cakupan atau cara penghitungan PortWatch "
@@ -371,12 +371,12 @@ if halaman == H_TRANSIT:
                                hover="persen_tanker", satuan="kapal/hari")
         fig_bd.update_traces(hovertemplate="<b>%{y}</b><br>%{x} kapal per hari<br>tanker %{customdata}%<extra></extra>")
         fig_bd.update_xaxes(title="kapal per hari")
-        c1.plotly_chart(fig_bd, use_container_width=True)
+        c1.plotly_chart(fig_bd, width="stretch")
         kp = portwatch.komposisi(pw, pilih_id, 365)
         warna_jenis = {"Tanker": MERAH, "Kontainer": "#4cc9f0", "Curah kering": "#f2b705", "Kargo umum": "#c77dff", "Ro-Ro": "#80ed99"}
         fig_kp = grafik_batang(kp, "kapal", "jenis", f"Jenis kapal di {id_ke_nama[pilih_id]}, 365 hari terakhir",
                                warna=[warna_jenis.get(j, ABU) for j in kp["jenis"]], hover="persen", satuan="transit")
-        c2.plotly_chart(fig_kp, use_container_width=True)
+        c2.plotly_chart(fig_kp, width="stretch")
         st.caption("Teal = selat di perairan Indonesia. Selat Malaka bukan ALKI: ia selat internasional yang dikelola bersama "
                    "Indonesia, Malaysia, dan Singapura. Sunda (ALKI I), Lombok dan Makassar (ALKI II), serta Ombai (ALKI III) "
                    "adalah jalur alternatif yang ditetapkan Indonesia.")
@@ -391,12 +391,12 @@ if halaman == H_TRANSIT:
                 an = an.sort_values("tanggal", ascending=False).head(12)
                 an["tanggal"] = an["tanggal"].dt.strftime("%d %b %Y")
                 st.dataframe(an.rename(columns={"tanggal": "Tanggal", "n_total": "Kapal", "n_tanker": "Tanker", "z": "z-score"})
-                             [["Tanggal", "Kapal", "Tanker", "z-score"]], use_container_width=True, hide_index=True)
+                             [["Tanggal", "Kapal", "Tanker", "z-score"]], width="stretch", hide_index=True)
         with c4:
             st.subheader("Average per year")
             pt = portwatch.per_tahun(pw[pw["portid"] == pilih_id])
             st.dataframe(pt.rename(columns={"tahun": "Tahun", "rata_harian": "Kapal/hari", "hari": "Hari data"})
-                         [["Tahun", "Kapal/hari", "Hari data"]], use_container_width=True, hide_index=True)
+                         [["Tahun", "Kapal/hari", "Hari data"]], width="stretch", hide_index=True)
 
     if mode_belajar:
         with st.expander("🎓 AIS darat vs AIS satelit, dan apa itu 'transit'"):
@@ -458,7 +458,7 @@ if halaman == H_HEAT:
             tampil = teratas.rename(columns={"label": "Lokasi", "kapal": "Kapal unik", "titik": "Posisi terekam",
                                              "lat_tengah": "Lat", "lon_tengah": "Lon"})
             st.dataframe(tampil[["Lokasi", "Kapal unik", "Posisi terekam", "Lat", "Lon"]],
-                         use_container_width=True, hide_index=True)
+                         width="stretch", hide_index=True)
     with c2:
         st.subheader("Longest trails")
         pj = analisis.panjang_jejak_km(jejak_f)
@@ -466,7 +466,7 @@ if halaman == H_HEAT:
             st.write("Perlu minimal 2 snapshot.")
         else:
             st.dataframe(pj.rename(columns={"label": "Kapal", "kategori": "Tipe", "segmen": "Segmen", "km": "Jarak (km)"})
-                         [["Kapal", "Tipe", "Segmen", "Jarak (km)"]], use_container_width=True, hide_index=True)
+                         [["Kapal", "Tipe", "Segmen", "Jarak (km)"]], width="stretch", hide_index=True)
 
     if mode_belajar:
         with st.expander("🎓 Mengapa heatmap bisa menggambar 'jalur' padahal datanya hanya titik?"):
@@ -501,17 +501,17 @@ if halaman == H_SIAPA:
         per_bendera = analisis.hitung_unik(terkini_f, "bendera", 14)
         warna_b = [TEAL if b == "Indonesia" else (ABU if b == km.TIDAK_DIKETAHUI else "#4cc9f0") for b in per_bendera["bendera"]]
         g1.plotly_chart(grafik_batang(per_bendera, "kapal", "bendera", "Negara bendera (snapshot terkini)",
-                                      warna=warna_b, hover="persen"), use_container_width=True)
+                                      warna=warna_b, hover="persen"), width="stretch")
         per_kategori = analisis.hitung_unik(terkini_f, "kategori")
         g2.plotly_chart(grafik_batang(per_kategori, "kapal", "kategori", "Jenis kapal (snapshot terkini)",
                                       warna=[peta.warna_kategori(k) for k in per_kategori["kategori"]], hover="persen"),
-                        use_container_width=True)
+                        width="stretch")
         st.caption("Teal = Indonesia. Bendera ditebak dari tiga digit pertama MMSI, jadi 'Panama', 'Liberia', dan "
                    "'Kepulauan Marshall' adalah bendera kemudahan: pemiliknya bisa dari negara mana saja.")
 
         g3, g4 = st.columns(2)
         per_fase = analisis.hitung_unik(terkini_f, "fase")
-        g3.plotly_chart(grafik_batang(per_fase, "kapal", "fase", "Fase pelayaran", hover="persen"), use_container_width=True)
+        g3.plotly_chart(grafik_batang(per_fase, "kapal", "fase", "Fase pelayaran", hover="persen"), width="stretch")
         sog = pd.to_numeric(terkini_f.drop_duplicates("mmsi")["sog_knot"], errors="coerce").dropna()
         fig_sog = px.histogram(sog, nbins=25, template=TEMPLATE, title="Sebaran kecepatan (knot)",
                                color_discrete_sequence=[TEAL])
@@ -519,7 +519,7 @@ if halaman == H_SIAPA:
                               margin=dict(l=10, r=10, t=50, b=10), paper_bgcolor="rgba(0,0,0,0)",
                               plot_bgcolor="rgba(0,0,0,0)", height=360)
         fig_sog.update_traces(hovertemplate="%{x} knot<br>%{y} kapal<extra></extra>")
-        g4.plotly_chart(fig_sog, use_container_width=True)
+        g4.plotly_chart(fig_sog, width="stretch")
 
         g5, g6 = st.columns(2)
         tujuan = terkini_f.drop_duplicates("mmsi")
@@ -529,7 +529,7 @@ if halaman == H_SIAPA:
             g5.info("Belum ada kapal yang mengirim tujuan (pesan statis datang tiap 6 menit).")
         else:
             g5.plotly_chart(grafik_batang(per_tujuan, "kapal", "tujuan", "Tujuan yang dilaporkan (AIS)", hover="persen"),
-                            use_container_width=True)
+                            width="stretch")
         indo = terkini_f[terkini_f["bendera"] == "Indonesia"]
         per_kat_indo = analisis.hitung_unik(indo, "kategori")
         if per_kat_indo.empty:
@@ -537,7 +537,7 @@ if halaman == H_SIAPA:
         else:
             g6.plotly_chart(grafik_batang(per_kat_indo, "kapal", "kategori", "Kapal berbendera Indonesia menurut jenis",
                                           warna=[peta.warna_kategori(k) for k in per_kat_indo["kategori"]], hover="persen"),
-                            use_container_width=True)
+                            width="stretch")
         st.caption("Tujuan diketik manual oleh awak kapal, sehingga ejaannya beragam (SINGAPORE, SG SIN, S'PORE).")
 
     if mode_belajar:
@@ -567,14 +567,14 @@ if halaman == H_CHOKE:
         st.subheader("Chokepoints")
         sibuk_titik = analisis.sibuk_per_titik(terkini_f, titik_kunci, radius_km)
         st.dataframe(sibuk_titik.rename(columns={"nama": "Titik", "kapal": "Kapal", "tanker": "Tanker"})[["Titik", "Kapal", "Tanker"]],
-                     use_container_width=True, hide_index=True)
+                     width="stretch", hide_index=True)
     with c2:
         st.subheader("Ports & naval bases")
         sibuk_pel = analisis.sibuk_per_titik(terkini_f, pelabuhan, radius_km)
         sibuk_pel = sibuk_pel.merge(pelabuhan[["nama", "jenis"]], on="nama", how="left")
         sibuk_pel["jenis"] = sibuk_pel["jenis"].map({"pelabuhan": "Pelabuhan", "pangkalan_al": "Pangkalan AL"})
         st.dataframe(sibuk_pel.rename(columns={"nama": "Lokasi", "negara": "Negara", "jenis": "Jenis", "kapal": "Kapal", "tanker": "Tanker"})
-                     [["Lokasi", "Negara", "Jenis", "Kapal", "Tanker"]].head(15), use_container_width=True, hide_index=True)
+                     [["Lokasi", "Negara", "Jenis", "Kapal", "Tanker"]].head(15), width="stretch", hide_index=True)
 
     st.subheader("Military & law enforcement broadcasting AIS")
     militer = terkini_f[terkini_f["kategori"] == "Militer & penegak hukum"].drop_duplicates("mmsi")
@@ -584,7 +584,7 @@ if halaman == H_CHOKE:
         st.dataframe(militer[["label", "bendera", "tipe", "fase", "sog_knot", "pelabuhan_terdekat", "jarak_pelabuhan_km", "mmsi"]]
                      .rename(columns={"label": "Kapal", "bendera": "Bendera", "tipe": "Tipe", "fase": "Fase", "sog_knot": "Knot",
                                       "pelabuhan_terdekat": "Dekat", "jarak_pelabuhan_km": "km", "mmsi": "MMSI"}),
-                     use_container_width=True, hide_index=True)
+                     width="stretch", hide_index=True)
     st.caption(
         "Kapal perang tidak wajib memancarkan AIS dan umumnya mematikannya saat operasi; yang terlihat di sini "
         "hanya kapal patroli, SAR, dan penegak hukum yang memilih untuk tampil. Tidak terlihat bukan berarti tidak ada."
@@ -613,17 +613,17 @@ if halaman == H_DATA:
                     "kecepatan_kmh", "cog", "heading", "lat", "lon", "pelabuhan_terdekat", "jarak_pelabuhan_km",
                     "panjang_m", "lebar_m", "sarat_m", "imo", "callsign", "kelas", "waktu_pesan"]
     kolom_tampil = [k for k in kolom_tampil if k in terkini_f.columns]
-    st.dataframe(terkini_f[kolom_tampil].sort_values("label"), use_container_width=True, hide_index=True, height=420)
+    st.dataframe(terkini_f[kolom_tampil].sort_values("label"), width="stretch", hide_index=True, height=420)
     d1, d2 = st.columns(2)
     d1.download_button("⬇️ Download snapshot terkini (CSV)", terkini_f.to_csv(index=False).encode("utf-8"),
-                       "snapshot_terkini.csv", "text/csv", use_container_width=True)
+                       "snapshot_terkini.csv", "text/csv", width="stretch")
     d2.download_button("⬇️ Download seluruh jejak (CSV)", jejak_f.to_csv(index=False).encode("utf-8"),
-                       "jejak.csv", "text/csv", use_container_width=True)
+                       "jejak.csv", "text/csv", width="stretch")
 
     st.subheader("Reference points")
     r1, r2 = st.columns([2, 1])
-    r1.dataframe(pelabuhan, use_container_width=True, hide_index=True, height=300)
-    r2.dataframe(titik_kunci[["nama", "lat", "lon"]], use_container_width=True, hide_index=True, height=300)
+    r1.dataframe(pelabuhan, width="stretch", hide_index=True, height=300)
+    r2.dataframe(titik_kunci[["nama", "lat", "lon"]], width="stretch", hide_index=True, height=300)
 
     st.subheader("Sources & limitations")
     st.markdown(
