@@ -242,3 +242,31 @@ def pola_mingguan(df: pd.DataFrame, portid: str, hari_terakhir: int = 365) -> pd
     selisih = (rata / keseluruhan - 1) * 100 if keseluruhan and pd.notna(keseluruhan) else rata * np.nan
     return pd.DataFrame({"hari": NAMA_HARI, "rata_harian": rata.round(1).to_numpy(),
                          "selisih_persen": selisih.round(1).to_numpy()})
+
+
+def bandingkan_dua_selat(df: pd.DataFrame, portid_a: str, portid_b: str, hari_terakhir: int = 365) -> dict:
+    """Dua selat berdampingan selama N hari terakhir: rata-rata, porsi tanker, rasio, dan korelasi harian.
+
+    ``korelasi`` = Pearson antara deret harian kedua selat pada tanggal yang sama (NaN bila < 10 hari bersama).
+    """
+    if hari_terakhir < 1:
+        raise ValueError("hari_terakhir minimal 1")
+    d = df[df["tanggal"].notna()]
+    if not d.empty:
+        d = d[d["tanggal"] >= d["tanggal"].max() - pd.Timedelta(days=hari_terakhir - 1)]
+
+    def ringkas(portid: str) -> dict:
+        s = d[d["portid"] == portid]
+        total = s["n_total"].sum()
+        return {
+            "selat": SELAT.get(portid, {}).get("nama", portid),
+            "rata_harian": round(float(s["n_total"].mean()), 1) if len(s) else float("nan"),
+            "persen_tanker": round(float(100 * s["n_tanker"].sum() / total), 1) if total else float("nan"),
+        }
+
+    a, b = ringkas(portid_a), ringkas(portid_b)
+    deret = d[d["portid"].isin([portid_a, portid_b])].pivot_table(index="tanggal", columns="portid", values="n_total")
+    bersama = deret.dropna() if {portid_a, portid_b} <= set(deret.columns) else deret.iloc[0:0]
+    korelasi = float(bersama[portid_a].corr(bersama[portid_b])) if len(bersama) >= 10 and portid_a != portid_b else float("nan")
+    rasio = a["rata_harian"] / b["rata_harian"] if b["rata_harian"] and pd.notna(b["rata_harian"]) else float("nan")
+    return {"a": a, "b": b, "rasio": rasio, "korelasi": korelasi, "hari_bersama": int(len(bersama))}

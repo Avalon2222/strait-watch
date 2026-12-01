@@ -381,6 +381,18 @@ if halaman == H_TRANSIT:
                    "Indonesia, Malaysia, dan Singapura. Sunda (ALKI I), Lombok dan Makassar (ALKI II), serta Ombai (ALKI III) "
                    "adalah jalur alternatif yang ditetapkan Indonesia.")
 
+        st.subheader("Bandingkan dengan selat lain")
+        lain = [k for k in id_ke_nama if k != pilih_id] or list(id_ke_nama)
+        pembanding = st.selectbox("Pembanding", lain, format_func=id_ke_nama.get, key="selat_pembanding")
+        dua = portwatch.bandingkan_dua_selat(pw, pilih_id, pembanding, 365)
+        b1, b2, b3, b4 = st.columns(4)
+        b1.metric(dua["a"]["selat"], f"{dua['a']['rata_harian']:,.0f} kapal/hari", f"tanker {dua['a']['persen_tanker']:.0f}%", delta_color="off")
+        b2.metric(dua["b"]["selat"], f"{dua['b']['rata_harian']:,.0f} kapal/hari", f"tanker {dua['b']['persen_tanker']:.0f}%", delta_color="off")
+        b3.metric("Rasio", "-" if pd.isna(dua["rasio"]) else f"{dua['rasio']:.1f}x")
+        b4.metric("Korelasi harian", "-" if pd.isna(dua["korelasi"]) else f"{dua['korelasi']:.2f}",
+                  help="Mendekati 1: kedua selat ramai dan sepi bersamaan. Mendekati 0: tidak saling terkait.")
+        st.caption("365 hari terakhir dalam data PortWatch.")
+
         c3, c4 = st.columns(2)
         with c3:
             st.subheader("Unusual days")
