@@ -248,3 +248,20 @@ def test_bandingkan_dua_selat_data_pendek_tanpa_korelasi():
     assert hasil["hari_bersama"] == 5 and np.isnan(hasil["korelasi"])
     kosong = portwatch.bandingkan_dua_selat(data_buatan(5), "chokepoint5", "chokepoint6")
     assert np.isnan(kosong["rasio"])
+
+
+def test_temuan_cepat_portwatch():
+    df = data_buatan(400)
+    # 30 hari terakhir Malaka dibuat 10% lebih ramai dari tahun lalu.
+    df["n_total"] = df["n_total"].astype(float)
+    akhir = df["tanggal"].max()
+    baru = (df["portid"] == "chokepoint5") & (df["tanggal"] > akhir - pd.Timedelta(days=30))
+    df.loc[baru, "n_total"] = 242.0
+    kalimat = portwatch.temuan_cepat(df)
+    assert kalimat[0].startswith("Selat tersibuk setahun terakhir: Selat Malaka")
+    assert kalimat[1].startswith("Jalur ALKI teramai: Selat Sunda (ALKI I)")
+    assert kalimat[2] == "Selat Malaka 30 hari terakhir naik 10.0% dibanding periode yang sama tahun lalu."
+
+
+def test_temuan_cepat_kosong():
+    assert portwatch.temuan_cepat(data_buatan(1).iloc[0:0]) == []
