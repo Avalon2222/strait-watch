@@ -270,3 +270,31 @@ def bandingkan_dua_selat(df: pd.DataFrame, portid_a: str, portid_b: str, hari_te
     korelasi = float(bersama[portid_a].corr(bersama[portid_b])) if len(bersama) >= 10 and portid_a != portid_b else float("nan")
     rasio = a["rata_harian"] / b["rata_harian"] if b["rata_harian"] and pd.notna(b["rata_harian"]) else float("nan")
     return {"a": a, "b": b, "rasio": rasio, "korelasi": korelasi, "hari_bersama": int(len(bersama))}
+
+
+def temuan_cepat(df: pd.DataFrame) -> list[str]:
+    """Kalimat temuan singkat dari data PortWatch: selat tersibuk, jalur ALKI teramai, dan tren Malaka setahun.
+
+    Kalimat yang datanya tidak cukup dilewati; data kosong menghasilkan list kosong.
+    """
+    if df.empty or df["tanggal"].notna().sum() == 0:
+        return []
+    kalimat = []
+    bd = bandingkan(df, 365)
+    if not bd.empty:
+        kalimat.append(f"Selat tersibuk setahun terakhir: {bd.iloc[0]['selat']} dengan {bd.iloc[0]['rata_harian']:,.0f} kapal per hari.")
+    alki = bd[bd["alki"].astype(str).str.startswith("ALKI")]
+    malaka = bd[bd["portid"] == "chokepoint5"]
+    if not alki.empty and not malaka.empty and malaka.iloc[0]["rata_harian"] > 0:
+        r = alki.iloc[0]
+        porsi = r["rata_harian"] / malaka.iloc[0]["rata_harian"] * 100
+        kalimat.append(f"Jalur ALKI teramai: {r['selat']} ({r['alki']}), sekitar {porsi:.0f}% lalu lintas Selat Malaka.")
+    m = df[(df["portid"] == "chokepoint5") & df["tanggal"].notna()]
+    if not m.empty:
+        akhir = m["tanggal"].max()
+        kini = m[m["tanggal"] > akhir - pd.Timedelta(days=30)]["n_total"].mean()
+        lalu = m[m["tanggal"].between(akhir - pd.Timedelta(days=395), akhir - pd.Timedelta(days=366))]["n_total"].mean()
+        if pd.notna(kini) and pd.notna(lalu) and lalu > 0:
+            arah = "naik" if kini >= lalu else "turun"
+            kalimat.append(f"Selat Malaka 30 hari terakhir {arah} {abs(kini / lalu - 1) * 100:.1f}% dibanding periode yang sama tahun lalu.")
+    return kalimat

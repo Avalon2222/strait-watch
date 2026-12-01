@@ -324,6 +324,9 @@ if halaman == H_TRANSIT:
             "**IMF PortWatch**: hitungan kapal yang melintasi setiap selat per hari, dari AIS **satelit**, sejak 2019. "
             f"Data terakhir: **{pw['tanggal'].max():%d %b %Y}** (PortWatch terbit dengan jeda beberapa hari)."
         )
+        temuan = portwatch.temuan_cepat(pw)
+        if temuan:
+            st.markdown("**Temuan cepat:**\n" + "\n".join(f"- {k}" for k in temuan))
         id_ke_nama = {k: v["nama"] for k, v in portwatch.SELAT.items() if k in set(pw["portid"])}
         t1, t2, t3 = st.columns([1.4, 1, 1])
         pilih_id = t1.selectbox("Strait", list(id_ke_nama), format_func=lambda k: f"{id_ke_nama[k]} · {portwatch.SELAT[k]['alki']}"
