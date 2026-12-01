@@ -227,3 +227,24 @@ def test_pola_mingguan_selat_tanpa_data():
     assert len(hasil) == 7 and hasil["rata_harian"].isna().all()
     with pytest.raises(ValueError):
         portwatch.pola_mingguan(data_buatan(10), "chokepoint5", hari_terakhir=0)
+
+
+def test_bandingkan_dua_selat_rasio_dan_korelasi():
+    df = data_buatan(60)
+    # Buat Sunda ikut naik-turun bersama Malaka supaya korelasinya positif kuat.
+    goyang = np.sin(np.arange(60) / 3) * 10
+    df["n_total"] = df["n_total"].astype(float)
+    df.loc[df["portid"] == "chokepoint5", "n_total"] = 220 + goyang
+    df.loc[df["portid"] == "chokepoint19", "n_total"] = 30 + goyang / 5
+    hasil = portwatch.bandingkan_dua_selat(df, "chokepoint5", "chokepoint19", 365)
+    assert hasil["a"]["selat"] == "Selat Malaka" and hasil["b"]["selat"] == "Selat Sunda"
+    assert hasil["rasio"] == pytest.approx(220 / 30, rel=0.02)
+    assert hasil["korelasi"] > 0.99
+    assert hasil["a"]["persen_tanker"] == pytest.approx(40.0, abs=1.0)
+
+
+def test_bandingkan_dua_selat_data_pendek_tanpa_korelasi():
+    hasil = portwatch.bandingkan_dua_selat(data_buatan(5), "chokepoint5", "chokepoint19")
+    assert hasil["hari_bersama"] == 5 and np.isnan(hasil["korelasi"])
+    kosong = portwatch.bandingkan_dua_selat(data_buatan(5), "chokepoint5", "chokepoint6")
+    assert np.isnan(kosong["rasio"])
