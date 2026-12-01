@@ -393,6 +393,15 @@ if halaman == H_TRANSIT:
                 st.dataframe(an.rename(columns={"tanggal": "Tanggal", "n_total": "Kapal", "n_tanker": "Tanker", "z": "z-score"})
                              [["Tanggal", "Kapal", "Tanker", "z-score"]], width="stretch", hide_index=True)
         with c4:
+            st.subheader("Hari tersibuk dalam seminggu")
+            pm = portwatch.pola_mingguan(pw, pilih_id, 365)
+            fig_pm = go.Figure(go.Bar(
+                x=pm["hari"], y=pm["rata_harian"], marker_color=TEAL, customdata=pm["selisih_persen"],
+                hovertemplate="%{x}: %{y:.0f} kapal/hari<br>%{customdata:+.1f}% dari rata-rata pekan<extra></extra>",
+            ))
+            fig_pm.update_layout(template=TEMPLATE, height=260, margin=dict(l=10, r=10, t=10, b=10),
+                                 yaxis_title="kapal per hari", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+            st.plotly_chart(fig_pm, width="stretch")
             st.subheader("Average per year")
             pt = portwatch.per_tahun(pw[pw["portid"] == pilih_id])
             st.dataframe(pt.rename(columns={"tahun": "Tahun", "rata_harian": "Kapal/hari", "hari": "Hari data"})

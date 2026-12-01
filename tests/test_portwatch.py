@@ -207,3 +207,23 @@ def test_rapikan_portid_berspasi():
     assert d["portid"].tolist() == ["chokepoint5", "chokepoint5"]
     assert d["selat"].tolist() == ["Selat Malaka", "Selat Malaka"]
     assert len(portwatch.tren(d, "chokepoint5", 1)) == 2
+
+
+def test_pola_mingguan_tujuh_hari_dan_selisih():
+    df = data_buatan(28)
+    # Jadikan semua hari Minggu (dayofweek 6) dua kali lebih ramai di Selat Sunda.
+    minggu = (df["portid"] == "chokepoint19") & (df["tanggal"].dt.dayofweek == 6)
+    df.loc[minggu, "n_total"] = 60
+    hasil = portwatch.pola_mingguan(df, "chokepoint19")
+    assert list(hasil["hari"]) == portwatch.NAMA_HARI
+    assert hasil.loc[6, "rata_harian"] == pytest.approx(60.0)
+    assert hasil.loc[0, "rata_harian"] == pytest.approx(30.0)
+    # Rata-rata pekan = (6*30 + 60)/7; Minggu di atasnya, Senin di bawahnya.
+    assert hasil.loc[6, "selisih_persen"] > 0 > hasil.loc[0, "selisih_persen"]
+
+
+def test_pola_mingguan_selat_tanpa_data():
+    hasil = portwatch.pola_mingguan(data_buatan(10), "chokepoint6")
+    assert len(hasil) == 7 and hasil["rata_harian"].isna().all()
+    with pytest.raises(ValueError):
+        portwatch.pola_mingguan(data_buatan(10), "chokepoint5", hari_terakhir=0)

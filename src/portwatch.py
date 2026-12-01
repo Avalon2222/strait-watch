@@ -220,3 +220,25 @@ def anomali(df: pd.DataFrame, portid: str, jendela: int = 28, ambang: float = 2.
     std = acuan.std().clip(lower=1.0)
     d["z"] = ((d["n_total"] - acuan.mean()) / std).round(2)
     return d[d["z"].abs() >= ambang][["tanggal", "selat", "n_total", "n_tanker", "z"]].reset_index(drop=True)
+
+
+NAMA_HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
+
+
+def pola_mingguan(df: pd.DataFrame, portid: str, hari_terakhir: int = 365) -> pd.DataFrame:
+    """Rata-rata transit per hari dalam seminggu (Senin–Minggu) untuk satu selat, N hari terakhir.
+
+    Kolom ``selisih_persen`` membandingkan tiap hari dengan rata-rata seluruh pekan. Selalu tujuh baris;
+    hari tanpa data bernilai NaN.
+    """
+    if hari_terakhir < 1:
+        raise ValueError("hari_terakhir minimal 1")
+    d = df[(df["portid"] == portid) & df["tanggal"].notna()]
+    if not d.empty:
+        d = d[d["tanggal"] >= d["tanggal"].max() - pd.Timedelta(days=hari_terakhir - 1)]
+    n = pd.to_numeric(d["n_total"], errors="coerce").replace([np.inf, -np.inf], np.nan)
+    rata = n.groupby(d["tanggal"].dt.dayofweek).mean().reindex(range(7))
+    keseluruhan = n.mean()
+    selisih = (rata / keseluruhan - 1) * 100 if keseluruhan and pd.notna(keseluruhan) else rata * np.nan
+    return pd.DataFrame({"hari": NAMA_HARI, "rata_harian": rata.round(1).to_numpy(),
+                         "selisih_persen": selisih.round(1).to_numpy()})
