@@ -15,7 +15,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from streamlit_folium import st_folium
 
-from src import ais, analisis, muat_data, peta, portwatch
+from src import ais, analisis, laporan, muat_data, peta, portwatch
 from src import mmsi as km
 
 # ------------------------------------------------------------------ konfigurasi
@@ -648,6 +648,10 @@ if halaman == H_DATA:
                        "snapshot_terkini.csv", "text/csv", width="stretch")
     d2.download_button("⬇️ Download seluruh jejak (CSV)", jejak_f.to_csv(index=False).encode("utf-8"),
                        "jejak.csv", "text/csv", width="stretch")
+    with st.expander("🩺 Cek kualitas data (snapshot sesuai filter)"):
+        st.caption("Pemeriksaan otomatis: MMSI ganda atau bukan 9 digit, koordinat di luar jangkauan, kecepatan tidak wajar, "
+                   "nama atau tipe kapal kosong. Baris berstatus *perhatian* perlu dicek sebelum angka dikutip.")
+        st.dataframe(laporan.cek_kualitas(terkini_f), width="stretch", hide_index=True)
 
     st.subheader("Reference points")
     r1, r2 = st.columns([2, 1])
