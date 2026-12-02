@@ -651,6 +651,9 @@ if halaman == H_DATA:
     st.download_button("📝 Unduh laporan Markdown", laporan.laporan_markdown(terkini_f).encode("utf-8"),
                        "laporan_selat_malaka.md", "text/markdown",
                        help="Angka utama, bendera, kategori kapal, dan fase pelayaran sesuai filter dalam format Markdown.")
+    with st.expander("📣 Teks ringkas untuk dibagikan"):
+        st.caption("Satu paragraf (maks. 280 karakter) yang merangkum snapshot saat ini. Salin dari kotak di bawah.")
+        st.code(laporan.teks_bagikan(terkini_f), language=None)
     with st.expander("🩺 Cek kualitas data (snapshot sesuai filter)"):
         st.caption("Pemeriksaan otomatis: MMSI ganda atau bukan 9 digit, koordinat di luar jangkauan, kecepatan tidak wajar, "
                    "nama atau tipe kapal kosong. Baris berstatus *perhatian* perlu dicek sebelum angka dikutip.")

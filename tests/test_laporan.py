@@ -50,3 +50,16 @@ def test_laporan_markdown_lengkap(kapal, pelabuhan):
 def test_laporan_markdown_kosong(kapal):
     teks = laporan.laporan_markdown(kapal.iloc[0:0])
     assert teks.startswith("# Strait Watch: snapshot Selat Malaka\n") and "Tidak ada kapal" in teks
+
+
+def test_teks_bagikan_lengkap_dan_dipotong(kapal, pelabuhan):
+    d = analisis.perkaya(kapal, pelabuhan)
+    teks = laporan.teks_bagikan(d)
+    assert teks.startswith("Strait Watch: 4 kapal terpantau di Selat Malaka, 2 tanker dan 1 kargo dari")
+    assert teks.endswith("#AIS #SelatMalaka") and len(teks) <= 280
+    pendek = laporan.teks_bagikan(d, batas=40)
+    assert len(pendek) <= 40 and pendek.endswith("…")
+
+
+def test_teks_bagikan_kosong(kapal):
+    assert "tidak ada kapal" in laporan.teks_bagikan(kapal.iloc[0:0])

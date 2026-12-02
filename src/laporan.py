@@ -74,3 +74,18 @@ def laporan_markdown(df: pd.DataFrame, n_teratas: int = 5) -> str:
     baris += [f"| {nama} | {int(jumlah)} |" for nama, jumlah in fase.items()]
     baris += ["", "_Sumber: AIS via aisstream.io; diolah di Strait Watch._"]
     return "\n".join(baris)
+
+
+def teks_bagikan(df: pd.DataFrame, batas: int = 280) -> str:
+    """Satu paragraf pendek (maks. `batas` karakter) yang merangkum snapshot saat ini, siap ditempel ke media sosial."""
+    if df.empty:
+        return "Strait Watch: tidak ada kapal yang cocok dengan filter saat ini."
+    r = analisis.ringkasan(df)
+    teks = (
+        f"Strait Watch: {r['total']:,} kapal terpantau di Selat Malaka, {r['tanker']} tanker dan {r['kargo']} kargo dari "
+        f"{r['jumlah_bendera']} bendera. Bendera Indonesia {r['persen_indonesia']:.0f}%, teratas {r['bendera_teratas']}. "
+        f"#AIS #SelatMalaka"
+    )
+    if len(teks) > batas:
+        teks = teks[: batas - 1].rstrip() + "…"
+    return teks
