@@ -1,0 +1,38 @@
+"""Tes src/laporan.py: cek kualitas, laporan Markdown, teks bagikan."""
+import pandas as pd
+
+from src import analisis, laporan
+from tests.test_analisis import kapal, pelabuhan, tabel  # noqa: F401  (fixture)
+
+
+def _idx(hasil: pd.DataFrame) -> pd.DataFrame:
+    return hasil.set_index("pemeriksaan")
+
+
+def test_cek_kualitas_snapshot_contoh(kapal, pelabuhan):
+    d = analisis.perkaya(kapal, pelabuhan)
+    hasil = _idx(laporan.cek_kualitas(d))
+    assert hasil.loc["Jumlah kapal", "nilai"] == "4"
+    assert hasil.loc["MMSI ganda", "status"] == "ok"
+    assert hasil.loc["Koordinat kosong atau di luar jangkauan", "status"] == "ok"
+    assert hasil.loc["Nama kapal kosong", "nilai"] == "1 (25%)" and hasil.loc["Nama kapal kosong", "status"] == "ok"
+
+
+def test_cek_kualitas_menangkap_masalah(kapal, pelabuhan):
+    rusak = analisis.perkaya(kapal, pelabuhan)
+    rusak.loc[1, "mmsi"] = "525000001"
+    rusak.loc[2, "mmsi"] = "12345"
+    rusak.loc[3, "lon"] = 200.0
+    rusak.loc[0, "sog_knot"] = 75.0
+    rusak.loc[[0, 1, 2], "nama"] = ""
+    hasil = _idx(laporan.cek_kualitas(rusak))
+    assert hasil.loc["MMSI ganda", "nilai"] == "1"
+    assert hasil.loc["MMSI bukan 9 digit", "nilai"] == "1"
+    assert hasil.loc["Koordinat kosong atau di luar jangkauan", "status"] == "perhatian"
+    assert hasil.loc["Kecepatan negatif atau > 60 knot", "nilai"] == "1"
+    assert hasil.loc["Nama kapal kosong", "nilai"] == "3 (75%)" and hasil.loc["Nama kapal kosong", "status"] == "perhatian"
+
+
+def test_cek_kualitas_kosong(kapal):
+    hasil = laporan.cek_kualitas(kapal.iloc[0:0])
+    assert len(hasil) == 1 and hasil.iloc[0]["status"] == "perhatian"
