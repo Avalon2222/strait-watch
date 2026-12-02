@@ -648,6 +648,9 @@ if halaman == H_DATA:
                        "snapshot_terkini.csv", "text/csv", width="stretch")
     d2.download_button("⬇️ Download seluruh jejak (CSV)", jejak_f.to_csv(index=False).encode("utf-8"),
                        "jejak.csv", "text/csv", width="stretch")
+    st.download_button("📝 Unduh laporan Markdown", laporan.laporan_markdown(terkini_f).encode("utf-8"),
+                       "laporan_selat_malaka.md", "text/markdown",
+                       help="Angka utama, bendera, kategori kapal, dan fase pelayaran sesuai filter dalam format Markdown.")
     with st.expander("🩺 Cek kualitas data (snapshot sesuai filter)"):
         st.caption("Pemeriksaan otomatis: MMSI ganda atau bukan 9 digit, koordinat di luar jangkauan, kecepatan tidak wajar, "
                    "nama atau tipe kapal kosong. Baris berstatus *perhatian* perlu dicek sebelum angka dikutip.")

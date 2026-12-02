@@ -45,3 +45,32 @@ def cek_kualitas(df: pd.DataFrame) -> pd.DataFrame:
         catat("Tipe kapal tidak diketahui", f"{tanpa_tipe} ({tanpa_tipe / len(df) * 100:.0f}%)", tanpa_tipe / len(df) > 0.5)
 
     return pd.DataFrame(baris, columns=["pemeriksaan", "nilai", "status"])
+
+
+def laporan_markdown(df: pd.DataFrame, n_teratas: int = 5) -> str:
+    """Laporan Markdown: angka utama, bendera teratas, kategori kapal, dan fase pelayaran (butuh kolom hasil perkaya)."""
+    waktu = pd.to_datetime(df["waktu_snapshot"], errors="coerce", utc=True).max() if "waktu_snapshot" in df.columns and len(df) else pd.NaT
+    judul_waktu = f" ({waktu.tz_convert('Asia/Jakarta'):%d %b %Y %H:%M} WIB)" if pd.notna(waktu) else ""
+    baris = [f"# Strait Watch: snapshot Selat Malaka{judul_waktu}", ""]
+    if df.empty:
+        baris.append("_Tidak ada kapal yang cocok dengan filter._")
+        return "\n".join(baris)
+    r = analisis.ringkasan(df)
+    baris += [
+        f"- Kapal terpantau: **{r['total']:,}** dari **{r['jumlah_bendera']}** bendera",
+        f"- Bendera Indonesia: **{r['indonesia']:,}** ({r['persen_indonesia']:.0f}%)",
+        f"- Tanker **{r['tanker']}**, kargo **{r['kargo']}**; bergerak **{r['bergerak']}**, berlabuh **{r['berlabuh']}**",
+        f"- Bendera teratas: **{r['bendera_teratas']}**; kategori teratas: **{r['kategori_teratas']}**",
+    ]
+    unik = df.drop_duplicates("mmsi")
+    bendera = analisis.hitung_unik(unik[unik["bendera"] != km.TIDAK_DIKETAHUI], "bendera", n_teratas)
+    baris += ["", "## Bendera teratas", "", "| Bendera | Kapal | Persen |", "|---|---|---|"]
+    baris += [f"| {b.bendera} | {int(b.kapal)} | {b.persen:.0f}% |" for b in bendera.itertuples()]
+    kategori = analisis.hitung_unik(unik, "kategori", n_teratas)
+    baris += ["", "## Kategori kapal", "", "| Kategori | Kapal | Persen |", "|---|---|---|"]
+    baris += [f"| {b.kategori} | {int(b.kapal)} | {b.persen:.0f}% |" for b in kategori.itertuples()]
+    fase = unik.groupby("fase")["mmsi"].nunique().sort_values(ascending=False, kind="mergesort")
+    baris += ["", "## Fase pelayaran", "", "| Fase | Kapal |", "|---|---|"]
+    baris += [f"| {nama} | {int(jumlah)} |" for nama, jumlah in fase.items()]
+    baris += ["", "_Sumber: AIS via aisstream.io; diolah di Strait Watch._"]
+    return "\n".join(baris)

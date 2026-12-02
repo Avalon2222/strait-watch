@@ -36,3 +36,17 @@ def test_cek_kualitas_menangkap_masalah(kapal, pelabuhan):
 def test_cek_kualitas_kosong(kapal):
     hasil = laporan.cek_kualitas(kapal.iloc[0:0])
     assert len(hasil) == 1 and hasil.iloc[0]["status"] == "perhatian"
+
+
+def test_laporan_markdown_lengkap(kapal, pelabuhan):
+    d = analisis.perkaya(kapal, pelabuhan)
+    teks = laporan.laporan_markdown(d)
+    assert teks.startswith("# Strait Watch: snapshot Selat Malaka (02 Nov 2026 17:00 WIB)")
+    assert "Kapal terpantau: **4**" in teks
+    assert "| Indonesia | 1 |" in teks and "| Kargo | 1 |" in teks
+    assert "## Fase pelayaran" in teks
+
+
+def test_laporan_markdown_kosong(kapal):
+    teks = laporan.laporan_markdown(kapal.iloc[0:0])
+    assert teks.startswith("# Strait Watch: snapshot Selat Malaka\n") and "Tidak ada kapal" in teks
