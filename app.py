@@ -15,7 +15,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from streamlit_folium import st_folium
 
-from src import ais, analisis, glosarium, laporan, muat_data, peta, portwatch
+from src import ais, analisis, glosarium, laporan, muat_data, peta, portwatch, tautan
 from src import mmsi as km
 
 # ------------------------------------------------------------------ konfigurasi
@@ -123,12 +123,19 @@ def tambah_ke_jejak_sesi(snapshot: pd.DataFrame) -> pd.DataFrame:
 
 # ------------------------------------------------------------------ sidebar
 with st.sidebar:
+    # APA: nilai awal filter bisa datang dari URL, dibaca sekali per sesi. MENGAPA: tautan yang dibagikan
+    # membuka tampilan yang sama, dan URL rusak cukup diabaikan.
+    if "params_awal" not in st.session_state:
+        st.session_state.params_awal = st.query_params.to_dict()
+    params_url = st.session_state.params_awal
+
     st.title("🚢 Strait Watch")
     st.caption("The world's busiest chokepoint, live.")
 
     sumber_pilihan = st.radio(
         "Data source",
         ["Live (aisstream.io)", "Offline sample"],
+        index=1 if tautan.baca_pilihan(params_url, "sumber", ["live", "sampel"], "live") == "sampel" else 0,
         help="Live mendengarkan aliran AIS aisstream.io selama beberapa detik (perlu kunci API gratis). "
              "Sampel offline adalah rekaman yang disertakan dalam repositori.",
     )
@@ -172,10 +179,12 @@ with st.sidebar:
     st.divider()
     st.subheader("Filter")
     kategori_opsi = [k for k in km.URUTAN_KATEGORI if k in set(terkini["kategori"])]
-    kategori_pilih = st.multiselect("Ship type", kategori_opsi, default=[])
+    kategori_pilih = st.multiselect("Ship type", kategori_opsi,
+                                    default=tautan.baca_daftar(params_url, "tipe", kategori_opsi, []))
     bendera_opsi = analisis.hitung_unik(terkini, "bendera")["bendera"].tolist()
-    bendera_pilih = st.multiselect("Flag state", bendera_opsi, default=[])
-    hanya_indonesia = st.checkbox("Indonesian flag only", value=False)
+    bendera_pilih = st.multiselect("Flag state", bendera_opsi,
+                                   default=tautan.baca_daftar(params_url, "bendera", bendera_opsi, []))
+    hanya_indonesia = st.checkbox("Indonesian flag only", value=tautan.baca_saklar(params_url, "indonesia", False))
     sembunyikan_diam = st.checkbox("Hide anchored / moored ships", value=False)
     sog_maks = int(max(25, (terkini["sog_knot"].max() if terkini["sog_knot"].notna().any() else 25)) + 1)
     rentang_sog = st.slider("Speed (knot)", 0, sog_maks, (0, sog_maks))
