@@ -715,6 +715,8 @@ if halaman == H_CARA:
             st.caption("Istilah tidak ditemukan. Coba kata lain.")
         for istilah, arti in hasil_istilah:
             st.markdown(f"**{istilah}**: {arti}")
+        st.download_button("⬇️ Unduh glosarium (.md)", glosarium.glosarium_markdown(), "glosarium.md", "text/markdown",
+                           key="unduh_glosarium")
 
     st.subheader("Data flow")
     st.graphviz_chart(
