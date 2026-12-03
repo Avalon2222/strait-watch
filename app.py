@@ -15,7 +15,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from streamlit_folium import st_folium
 
-from src import ais, analisis, laporan, muat_data, peta, portwatch
+from src import ais, analisis, glosarium, laporan, muat_data, peta, portwatch
 from src import mmsi as km
 
 # ------------------------------------------------------------------ konfigurasi
@@ -690,6 +690,15 @@ if halaman == H_DATA:
 
 # ------------------------------------------------------------------ halaman cara kerja
 if halaman == H_CARA:
+    # APA: glosarium yang bisa dicari. MENGAPA: banyak singkatan teknis; pembaca baru bisa langsung mencari artinya.
+    with st.expander("📖 Glosarium istilah"):
+        kueri_istilah = st.text_input("Cari istilah", placeholder="contoh: MMSI", key="cari_istilah")
+        hasil_istilah = glosarium.cari_istilah(kueri_istilah)
+        if not hasil_istilah:
+            st.caption("Istilah tidak ditemukan. Coba kata lain.")
+        for istilah, arti in hasil_istilah:
+            st.markdown(f"**{istilah}**: {arti}")
+
     st.subheader("Data flow")
     st.graphviz_chart(
         """
