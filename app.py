@@ -15,7 +15,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from streamlit_folium import st_folium
 
-from src import ais, analisis, glosarium, laporan, muat_data, peta, portwatch, tautan
+from src import ais, aksesibel, analisis, glosarium, laporan, muat_data, peta, portwatch, tautan
 from src import mmsi as km
 
 # ------------------------------------------------------------------ konfigurasi
@@ -377,7 +377,7 @@ if halaman == H_TRANSIT:
         fig.update_layout(template=TEMPLATE, title=f"Transit harian {id_ke_nama[pilih_id]}", height=420,
                           margin=dict(l=10, r=10, t=50, b=10), legend=dict(orientation="h", y=1.08, x=1, xanchor="right"),
                           yaxis_title="kapal per hari", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
-        st.plotly_chart(fig, width="stretch")
+        aksesibel.tampilkan_grafik(st, "g1", fig, width="stretch")
         if pilih_id == "chokepoint5":
             st.caption("⚠️ Angka Selat Malaka naik sekitar 30% dalam satu bulan pada November 2021, sementara selat lain tidak. "
                        "Lompatan setajam itu lebih mungkin berasal dari perubahan cakupan atau cara penghitungan PortWatch "
@@ -391,12 +391,12 @@ if halaman == H_TRANSIT:
                                hover="persen_tanker", satuan="kapal/hari")
         fig_bd.update_traces(hovertemplate="<b>%{y}</b><br>%{x} kapal per hari<br>tanker %{customdata}%<extra></extra>")
         fig_bd.update_xaxes(title="kapal per hari")
-        c1.plotly_chart(fig_bd, width="stretch")
+        aksesibel.tampilkan_grafik(c1, "g2", fig_bd, width="stretch")
         kp = portwatch.komposisi(pw, pilih_id, 365)
         warna_jenis = {"Tanker": MERAH, "Kontainer": "#4cc9f0", "Curah kering": "#f2b705", "Kargo umum": "#c77dff", "Ro-Ro": "#80ed99"}
         fig_kp = grafik_batang(kp, "kapal", "jenis", f"Jenis kapal di {id_ke_nama[pilih_id]}, 365 hari terakhir",
                                warna=[warna_jenis.get(j, ABU) for j in kp["jenis"]], hover="persen", satuan="transit")
-        c2.plotly_chart(fig_kp, width="stretch")
+        aksesibel.tampilkan_grafik(c2, "g3", fig_kp, width="stretch")
         st.caption("Teal = selat di perairan Indonesia. Selat Malaka bukan ALKI: ia selat internasional yang dikelola bersama "
                    "Indonesia, Malaysia, dan Singapura. Sunda (ALKI I), Lombok dan Makassar (ALKI II), serta Ombai (ALKI III) "
                    "adalah jalur alternatif yang ditetapkan Indonesia.")
@@ -433,7 +433,7 @@ if halaman == H_TRANSIT:
             ))
             fig_pm.update_layout(template=TEMPLATE, height=260, margin=dict(l=10, r=10, t=10, b=10),
                                  yaxis_title="kapal per hari", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
-            st.plotly_chart(fig_pm, width="stretch")
+            aksesibel.tampilkan_grafik(st, "g4", fig_pm, width="stretch")
             st.subheader("Average per year")
             pt = portwatch.per_tahun(pw[pw["portid"] == pilih_id])
             st.dataframe(pt.rename(columns={"tahun": "Tahun", "rata_harian": "Kapal/hari", "hari": "Hari data"})
@@ -541,10 +541,10 @@ if halaman == H_SIAPA:
         g1, g2 = st.columns(2)
         per_bendera = analisis.hitung_unik(terkini_f, "bendera", 14)
         warna_b = [TEAL if b == "Indonesia" else (ABU if b == km.TIDAK_DIKETAHUI else "#4cc9f0") for b in per_bendera["bendera"]]
-        g1.plotly_chart(grafik_batang(per_bendera, "kapal", "bendera", "Negara bendera (snapshot terkini)",
+        aksesibel.tampilkan_grafik(g1, "g5", grafik_batang(per_bendera, "kapal", "bendera", "Negara bendera (snapshot terkini)",
                                       warna=warna_b, hover="persen"), width="stretch")
         per_kategori = analisis.hitung_unik(terkini_f, "kategori")
-        g2.plotly_chart(grafik_batang(per_kategori, "kapal", "kategori", "Jenis kapal (snapshot terkini)",
+        aksesibel.tampilkan_grafik(g2, "g6", grafik_batang(per_kategori, "kapal", "kategori", "Jenis kapal (snapshot terkini)",
                                       warna=[peta.warna_kategori(k) for k in per_kategori["kategori"]], hover="persen"),
                         width="stretch")
         st.caption("Teal = Indonesia. Bendera ditebak dari tiga digit pertama MMSI, jadi 'Panama', 'Liberia', dan "
@@ -552,7 +552,7 @@ if halaman == H_SIAPA:
 
         g3, g4 = st.columns(2)
         per_fase = analisis.hitung_unik(terkini_f, "fase")
-        g3.plotly_chart(grafik_batang(per_fase, "kapal", "fase", "Fase pelayaran", hover="persen"), width="stretch")
+        aksesibel.tampilkan_grafik(g3, "g7", grafik_batang(per_fase, "kapal", "fase", "Fase pelayaran", hover="persen"), width="stretch")
         sog = pd.to_numeric(terkini_f.drop_duplicates("mmsi")["sog_knot"], errors="coerce").dropna()
         fig_sog = px.histogram(sog, nbins=25, template=TEMPLATE, title="Sebaran kecepatan (knot)",
                                color_discrete_sequence=[TEAL])
@@ -560,7 +560,7 @@ if halaman == H_SIAPA:
                               margin=dict(l=10, r=10, t=50, b=10), paper_bgcolor="rgba(0,0,0,0)",
                               plot_bgcolor="rgba(0,0,0,0)", height=360)
         fig_sog.update_traces(hovertemplate="%{x} knot<br>%{y} kapal<extra></extra>")
-        g4.plotly_chart(fig_sog, width="stretch")
+        aksesibel.tampilkan_grafik(g4, "g8", fig_sog, width="stretch")
 
         g5, g6 = st.columns(2)
         tujuan = terkini_f.drop_duplicates("mmsi")
@@ -569,14 +569,14 @@ if halaman == H_SIAPA:
         if per_tujuan.empty:
             g5.info("Belum ada kapal yang mengirim tujuan (pesan statis datang tiap 6 menit).")
         else:
-            g5.plotly_chart(grafik_batang(per_tujuan, "kapal", "tujuan", "Tujuan yang dilaporkan (AIS)", hover="persen"),
+            aksesibel.tampilkan_grafik(g5, "g9", grafik_batang(per_tujuan, "kapal", "tujuan", "Tujuan yang dilaporkan (AIS)", hover="persen"),
                             width="stretch")
         indo = terkini_f[terkini_f["bendera"] == "Indonesia"]
         per_kat_indo = analisis.hitung_unik(indo, "kategori")
         if per_kat_indo.empty:
             g6.info("Tidak ada kapal berbendera Indonesia yang lolos filter.")
         else:
-            g6.plotly_chart(grafik_batang(per_kat_indo, "kapal", "kategori", "Kapal berbendera Indonesia menurut jenis",
+            aksesibel.tampilkan_grafik(g6, "g10", grafik_batang(per_kat_indo, "kapal", "kategori", "Kapal berbendera Indonesia menurut jenis",
                                           warna=[peta.warna_kategori(k) for k in per_kat_indo["kategori"]], hover="persen"),
                             width="stretch")
         st.caption("Tujuan diketik manual oleh awak kapal, sehingga ejaannya beragam (SINGAPORE, SG SIN, S'PORE). "
