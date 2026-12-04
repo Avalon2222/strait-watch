@@ -7,13 +7,22 @@ from streamlit.testing.v1 import AppTest
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 
 
+def label_opsi(kontrol) -> list[str]:
+    """Label lengkap opsi navigasi.
+
+    Streamlit 1.66 memisahkan emoji di depan label menjadi ikon tersendiri, jadi ``options`` hanya berisi
+    teksnya ("Strait traffic") sementara ``set_value`` butuh label aslinya ("📈 Strait traffic").
+    """
+    return [f"{o.content_icon} {o.content}" if o.content_icon else o.content for o in kontrol.proto.options]
+
+
 @pytest.fixture(scope="module")
 def per_halaman():
     """Jalankan app sekali, lalu buka setiap halaman lewat kontrol navigasi."""
     at = AppTest.from_file(APP, default_timeout=180)
     at.run()
     hasil = {}
-    for halaman in at.get("button_group")[0].options:
+    for halaman in label_opsi(at.get("button_group")[0]):
         at.get("button_group")[0].set_value(halaman).run()
         hasil[halaman] = {
             "error": [e.value for e in at.exception],
