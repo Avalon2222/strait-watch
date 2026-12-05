@@ -28,6 +28,7 @@ def per_halaman():
             "error": [e.value for e in at.exception],
             "grafik": len(at.get("plotly_chart")),
             "ringkasan": [c.value for c in at.caption if c.value.startswith("♿")],
+            "lencana": [c.value for c in at.sidebar.caption if c.value.startswith("🕒")],
         }
     return hasil
 
@@ -47,3 +48,9 @@ def test_setiap_grafik_punya_ringkasan_teks(per_halaman):
 def test_halaman_lalu_lintas_merangkum_transit(per_halaman):
     teks = " ".join(per_halaman["📈 Strait traffic"]["ringkasan"])
     assert "Transit harian Selat Malaka" in teks
+
+
+def test_sidebar_tampilkan_kesegaran_data(per_halaman):
+    for halaman, isi in per_halaman.items():
+        assert len(isi["lencana"]) == 1, halaman
+        assert " · " in isi["lencana"][0]

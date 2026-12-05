@@ -15,7 +15,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from streamlit_folium import st_folium
 
-from src import ais, aksesibel, analisis, glosarium, laporan, muat_data, peta, portwatch, tautan
+from src import ais, aksesibel, analisis, glosarium, kesegaran, laporan, muat_data, peta, portwatch, tautan
 from src import mmsi as km
 
 # ------------------------------------------------------------------ konfigurasi
@@ -280,6 +280,16 @@ if mode_belajar:
             sehingga peta makin lama makin lengkap. Tanpa kunci API, aplikasi memakai sampel offline.
             """
         )
+
+# APA: tanggal terakhir tiap dataset + umurnya, ringkasannya tampil di sidebar.
+# MENGAPA: pembaca langsung tahu seberapa baru data yang dilihat, dan pipeline pembaruan
+# yang macet cepat terlihat.
+KESEGARAN = [
+    kesegaran.ringkas_dataset("Posisi kapal AIS" + ("" if sumber == "live" else " (sampel offline)"), jejak["waktu_snapshot"],
+                              "langsung" if sumber == "live" else "statis"),
+    kesegaran.ringkas_dataset("Transit harian PortWatch", portwatch_df()["tanggal"], "mingguan"),
+]
+st.sidebar.caption(kesegaran.teks_lencana(KESEGARAN[0]))
 
 # Navigasi memakai segmented control, bukan st.tabs: tab tersembunyi berukuran 0 piksel
 # membuat Leaflet (terutama HeatMap) gagal menggambar peta kedua. Hanya satu halaman dirender.
