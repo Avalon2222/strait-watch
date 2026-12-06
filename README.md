@@ -81,6 +81,8 @@ api_key = "..."
 ![Heatmap lalu lintas](docs/screenshots/03_heatmap.png)
 ![Siapa yang menguasai selat](docs/screenshots/04_siapa.png)
 
+**💡 Tips per tab.** Setiap tab menampilkan satu tips singkat tentang apa yang bisa dicoba di sana, bergiliran setiap hari (WIB) sehingga pengunjung yang kembali tetap menemukan hal baru. Semua tips terkumpul di expander **💡 Semua tips** di tab **🧭 How it works**, dan tipsnya bisa disembunyikan lewat toggle **💡 Tips per tab** di sidebar. Daftarnya ada di `src/panduan.py` dan diperiksa otomatis oleh tes (setiap tab punya tips, tidak ada yang terlalu panjang atau ganda).
+
 ## Cara menjalankan
 
 ```bash
