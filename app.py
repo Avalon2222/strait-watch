@@ -15,7 +15,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from streamlit_folium import st_folium
 
-from src import ais, aksesibel, analisis, glosarium, kesegaran, laporan, muat_data, panduan, peta, portwatch, tautan
+from src import ais, aksesibel, analisis, glosarium, kesegaran, laporan, muat_data, mulai_cepat, panduan, peta, portwatch, tautan
 from src import mmsi as km
 
 # ------------------------------------------------------------------ konfigurasi
@@ -306,6 +306,10 @@ def tampilkan_tip(label: str) -> None:
 HALAMAN = ["🚢 Live map", "📈 Strait traffic", "🔥 Traffic heatmap", "👑 Who rules the strait", "⚓ Chokepoints & bases",
            "📋 Data & sources", "🧭 How it works"]
 H_PETA, H_TRANSIT, H_HEAT, H_SIAPA, H_CHOKE, H_DATA, H_CARA = HALAMAN
+# APA: tiga langkah pertama untuk pengunjung baru (lihat src/mulai_cepat.py). MENGAPA: aplikasi ini punya
+# banyak halaman; pengunjung yang baru datang langsung tahu harus mulai dari mana.
+with st.expander(mulai_cepat.JUDUL, expanded=False):
+    st.markdown(mulai_cepat.teks_mulai(HALAMAN))
 halaman = st.segmented_control("Halaman", HALAMAN, default=HALAMAN[0], label_visibility="collapsed")
 if halaman is None:
     halaman = H_PETA
