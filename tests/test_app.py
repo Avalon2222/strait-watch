@@ -29,6 +29,7 @@ def per_halaman():
             "grafik": len(at.get("plotly_chart")),
             "ringkasan": [c.value for c in at.caption if c.value.startswith("♿")],
             "lencana": [c.value for c in at.sidebar.caption if c.value.startswith("🕒")],
+            "tips": [c.value for c in at.caption if c.value.startswith("💡")],
         }
     return hasil
 
@@ -54,3 +55,17 @@ def test_sidebar_tampilkan_kesegaran_data(per_halaman):
     for halaman, isi in per_halaman.items():
         assert len(isi["lencana"]) == 1, halaman
         assert " · " in isi["lencana"][0]
+
+
+def test_setiap_halaman_punya_tips_hari_ini(per_halaman):
+    from src import panduan
+    for halaman, isi in per_halaman.items():
+        assert isi["tips"] == [panduan.teks_tip(panduan.tip_hari_ini(halaman))], halaman
+
+
+def test_tips_bisa_dimatikan():
+    at = AppTest.from_file(APP, default_timeout=180)
+    at.run()
+    next(t for t in at.sidebar.toggle if t.label == "💡 Tips per tab").set_value(False).run()
+    assert not at.exception
+    assert [c.value for c in at.caption if c.value.startswith("💡")] == []

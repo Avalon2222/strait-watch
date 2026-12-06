@@ -15,7 +15,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from streamlit_folium import st_folium
 
-from src import ais, aksesibel, analisis, glosarium, kesegaran, laporan, muat_data, peta, portwatch, tautan
+from src import ais, aksesibel, analisis, glosarium, kesegaran, laporan, muat_data, panduan, peta, portwatch, tautan
 from src import mmsi as km
 
 # ------------------------------------------------------------------ konfigurasi
@@ -290,6 +290,16 @@ KESEGARAN = [
     kesegaran.ringkas_dataset("Transit harian PortWatch", portwatch_df()["tanggal"], "mingguan"),
 ]
 st.sidebar.caption(kesegaran.teks_lencana(KESEGARAN[0]))
+tampil_tips = st.sidebar.toggle("💡 Tips per tab", value=True,
+                                 help="Satu tips singkat di atas setiap tab, berganti setiap hari.")
+
+
+def tampilkan_tip(label: str) -> None:
+    """Satu tips singkat di atas tab, berganti setiap hari (lihat src/panduan.py)."""
+    tip = panduan.tip_hari_ini(label) if tampil_tips else None
+    if tip:
+        st.caption(panduan.teks_tip(tip))
+
 
 # Navigasi memakai segmented control, bukan st.tabs: tab tersembunyi berukuran 0 piksel
 # membuat Leaflet (terutama HeatMap) gagal menggambar peta kedua. Hanya satu halaman dirender.
@@ -299,6 +309,7 @@ H_PETA, H_TRANSIT, H_HEAT, H_SIAPA, H_CHOKE, H_DATA, H_CARA = HALAMAN
 halaman = st.segmented_control("Halaman", HALAMAN, default=HALAMAN[0], label_visibility="collapsed")
 if halaman is None:
     halaman = H_PETA
+tampilkan_tip(halaman)
 
 # ------------------------------------------------------------------ halaman peta
 if halaman == H_PETA:
