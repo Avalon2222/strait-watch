@@ -49,6 +49,16 @@ Sekaligus, proyek ini menjadi latihan tiga hal: memakai **aliran WebSocket** (bu
 **standar terbuka** (MMSI, kode tipe kapal, status navigasi) untuk memperkaya data mentah, dan membuat **peta interaktif**
 dengan ikon yang berputar mengikuti haluan.
 
+## 🚀 Mulai dari sini
+
+**Kapal siapa yang menguasai lalu lintas Selat Malaka?** Buka aplikasinya, lalu coba tiga langkah ini:
+
+1. **🚢 Live map**: Lihat posisi kapal terkini dari data AIS, lalu tekan 🔄 Refresh di sidebar untuk memperbaruinya.
+2. **📈 Strait traffic**: Lihat tren transit harian Selat Malaka dan bandingkan dengan selat lain.
+3. **👑 Who rules the strait**: Lihat bendera dan jenis kapal yang paling banyak melintas.
+
+Langkah yang sama juga tampil di aplikasi, di expander **🚀 Mulai dari sini** di atas pilihan halaman.
+
 ## Fitur
 
 | Halaman | Isi |
