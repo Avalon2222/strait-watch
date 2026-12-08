@@ -32,6 +32,7 @@ def per_halaman():
             "tips": [c.value for c in at.caption if c.value.startswith("💡")],
             "semua_tips": [e.markdown[0].value for e in at.expander if e.label == "💡 Semua tips"],
             "mulai": [e.markdown[0].value for e in at.expander if e.label == "🚀 Mulai dari sini"],
+            "sitasi": [[c.value for c in e.code] for e in at.expander if e.label == "📚 Cara mengutip"],
         }
     return hasil
 
@@ -88,3 +89,12 @@ def test_mulai_dari_sini_tampil_di_setiap_halaman(per_halaman):
     assert harapan
     for halaman, isi in per_halaman.items():
         assert isi["mulai"] == [harapan], halaman
+
+
+def test_cara_mengutip_ada_di_satu_halaman(per_halaman):
+    from src import sitasi
+    halaman = [isi for isi in per_halaman.values() if isi["sitasi"]]
+    assert len(halaman) == 1
+    kode = halaman[0]["sitasi"][0]
+    assert kode[0] == sitasi.sitasi_proyek("APA", sitasi.hari_ini())
+    assert kode[1] == sitasi.sitasi_sumber("APA", sitasi.hari_ini())
