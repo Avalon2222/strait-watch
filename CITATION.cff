@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use this app, its code, or its numbers, please cite it as below and credit the original data sources listed in references."
+type: software
+title: "Strait Watch"
+abstract: "The world's busiest chokepoint, live. Peta kapal real-time Selat Malaka dari sinyal AIS publik: tanker, kargo, bendera, dan siapa yang ada di titik tersempitnya. Python · Folium · Streamlit"
+authors:
+  - alias: "Avalon2222"
+repository-code: "https://github.com/Avalon2222/strait-watch"
+url: "https://strait-watch.streamlit.app"
+license: MIT
+date-released: "2026-11-02"
+references:
+  - type: data
+    title: "aisstream.io WebSocket API"
+    authors:
+      - name: "aisstream.io"
+    url: "https://aisstream.io/documentation"
+  - type: data
+    title: "IMF PortWatch: Daily Chokepoints Data"
+    authors:
+      - name: "International Monetary Fund"
+    url: "https://portwatch.imf.org/"
+  - type: data
+    title: "ITU-R M.585: Assignment and use of identities in the maritime mobile service"
+    authors:
+      - name: "International Telecommunication Union"
+    url: "https://www.itu.int/rec/R-REC-M.585"
+  - type: data
+    title: "Wikipedia bahasa Indonesia dan Inggris (koordinat dan daftar lokasi)"
+    authors:
+      - name: "Wikimedia Foundation"
+    url: "https://www.wikipedia.org/"
