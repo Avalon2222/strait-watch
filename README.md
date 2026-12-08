@@ -221,6 +221,21 @@ strait-watch/
 - [`docs/LATIHAN.md`](docs/LATIHAN.md): 11 latihan dari menambah pelabuhan di CSV sampai membuat filter koridor,
   deteksi kapal "diam di tengah jalur", dan tes baru, lengkap dengan petunjuk dan kunci.
 
+## 📚 Cara mengutip
+
+Kalau angka, grafik, atau kode dari proyek ini kamu pakai di tulisan, presentasi, atau laporan, kutip seperti ini (gaya APA):
+
+> Avalon2222. (2026). Strait Watch [Perangkat lunak]. GitHub. https://github.com/Avalon2222/strait-watch. Aplikasi web: https://strait-watch.streamlit.app.
+
+Versi BibTeX, kutipan untuk setiap sumber data, dan tombol unduh `.bib` ada di aplikasi, bagian **📚 Cara mengutip** (satu tempat dengan glosarium). GitHub juga membaca [`CITATION.cff`](CITATION.cff), jadi tombol **Cite this repository** di sidebar repo langsung memberi format APA dan BibTeX.
+
+Yang paling penting tetap sumber aslinya. Sebutkan juga:
+
+- [aisstream.io WebSocket API](https://aisstream.io/documentation), aisstream.io
+- [IMF PortWatch: Daily Chokepoints Data](https://portwatch.imf.org/), International Monetary Fund
+- [ITU-R M.585: Assignment and use of identities in the maritime mobile service](https://www.itu.int/rec/R-REC-M.585), International Telecommunication Union
+- [Wikipedia bahasa Indonesia dan Inggris (koordinat dan daftar lokasi)](https://www.wikipedia.org/), Wikimedia Foundation. Lisensi: CC BY-SA 4.0
+
 ## Lisensi
 
 Kode berlisensi MIT. Data posisi kapal dari [aisstream.io](https://aisstream.io) tunduk pada ketentuan layanannya
