@@ -1,0 +1,107 @@
+{
+  "dibuat": "2026-12-09T13:18:39+07:00",
+  "berkas": {
+    "pelabuhan.csv": {
+      "nama": "pelabuhan.csv",
+      "ukuran": 2389,
+      "baris": 33,
+      "kolom": [
+        "kode",
+        "nama",
+        "kota",
+        "negara",
+        "jenis",
+        "lat",
+        "lon"
+      ],
+      "sidik": "c1b858efa925"
+    },
+    "portwatch_chokepoint.csv": {
+      "nama": "portwatch_chokepoint.csv",
+      "ukuran": 3010,
+      "baris": 28,
+      "kolom": [
+        "portid",
+        "portname",
+        "lat",
+        "lon",
+        "vessel_count_total",
+        "vessel_count_tanker",
+        "vessel_count_container",
+        "vessel_count_dry_bulk",
+        "vessel_count_general_cargo",
+        "vessel_count_RoRo",
+        "industry_top1"
+      ],
+      "sidik": "6bc1fcd31fd9"
+    },
+    "portwatch_harian.csv": {
+      "nama": "portwatch_harian.csv",
+      "ukuran": 1538982,
+      "baris": 23120,
+      "kolom": [
+        "tanggal",
+        "portid",
+        "selat",
+        "n_tanker",
+        "n_container",
+        "n_dry_bulk",
+        "n_general_cargo",
+        "n_roro",
+        "n_total",
+        "capacity",
+        "capacity_tanker"
+      ],
+      "sidik": "6b6b9caf2af2"
+    },
+    "sample/kapal_statis.csv": {
+      "nama": "sample/kapal_statis.csv",
+      "ukuran": 4230,
+      "baris": 67,
+      "kolom": [
+        "mmsi",
+        "nama_statis",
+        "callsign",
+        "imo",
+        "tipe_kode",
+        "tujuan",
+        "panjang_m",
+        "lebar_m",
+        "sarat_m"
+      ],
+      "sidik": "b48fd935c80d"
+    },
+    "sample/posisi.csv": {
+      "nama": "sample/posisi.csv",
+      "ukuran": 49124,
+      "baris": 441,
+      "kolom": [
+        "mmsi",
+        "nama",
+        "lat",
+        "lon",
+        "sog_knot",
+        "cog",
+        "heading",
+        "status_nav_kode",
+        "kelas",
+        "waktu_pesan",
+        "waktu_snapshot"
+      ],
+      "sidik": "698c3627d2de"
+    },
+    "titik_kunci.csv": {
+      "nama": "titik_kunci.csv",
+      "ukuran": 526,
+      "baris": 4,
+      "kolom": [
+        "kode",
+        "nama",
+        "lat",
+        "lon",
+        "keterangan"
+      ],
+      "sidik": "69bd60fc777f"
+    }
+  }
+}
