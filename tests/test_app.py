@@ -122,3 +122,8 @@ def test_apa_yang_berubah_ada_di_satu_halaman(per_halaman):
     hasil = cuplikan.bandingkan(tersimpan, cuplikan.buat_cuplikan())
     assert isi["pesan"] == [cuplikan.teks_ringkasan(hasil, tersimpan["dibuat"])]
     assert isi["berkas"] == [[p.nama for p in hasil]]
+
+
+def test_laporan_perubahan_bisa_diunduh(per_halaman):
+    tombol = [b["unduh"] for isi in per_halaman.values() for b in isi["cuplikan"]]
+    assert tombol == [["⬇️ Unduh laporan perubahan (.md)"]]
