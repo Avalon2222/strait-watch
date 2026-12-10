@@ -153,3 +153,12 @@ def test_cari_di_semua_data_menemukan_kata_contoh(per_halaman):
     assert hasil_halaman[0]["pesan"] == [pencarian.teks_ringkasan(hasil, pencarian.CONTOH, len(tabel))]
     assert hasil_halaman[0]["berkas"] == [[c.berkas for c in hasil]]
     assert hasil_halaman[0]["contoh"] == len(hasil)
+
+
+def test_hasil_pencarian_bisa_diunduh(per_halaman):
+    from src import pencarian
+    hasil_halaman = next(isi["cari"] for isi in per_halaman.values() if isi["cari"])
+    assert hasil_halaman["unduh"] == ["⬇️ Unduh hasil pencarian (.csv)"]
+    hasil = pencarian.cari_di_data(pencarian.CONTOH)
+    assert pencarian.hasil_csv(hasil).splitlines()[0].startswith("berkas,")
+    assert pencarian.nama_berkas_hasil(pencarian.CONTOH).startswith("hasil_cari_")
