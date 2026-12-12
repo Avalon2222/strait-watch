@@ -222,3 +222,5 @@ def test_bandingkan_dua_periode_terakhir_dari_berkas_contoh(per_halaman):
     baris = dua_periode.bandingkan(df, hasil["kolom"], a, b)
     assert hasil["caption"] == [dua_periode.PENGANTAR, dua_periode.teks_ringkasan(baris, a.label, b.label)]
     assert hasil["metrik"] == [r.metrik for r in baris]
+    assert hasil["unduh"] == ["⬇️ Unduh perbandingan (.csv)"]
+    assert dua_periode.csv_banding(baris, a.label, b.label).splitlines()[0].startswith("metrik,a_")
