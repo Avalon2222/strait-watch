@@ -257,3 +257,4 @@ def test_klasemen_bawaan_dari_berkas_contoh(per_halaman):
     k = klasemen.susun(df, kategori, ukuran, angka)
     assert hasil["caption"][:2] == [klasemen.PENGANTAR, klasemen.teks_ringkasan(k)]
     assert hasil["kolom"] == [list(klasemen.tabel_klasemen(k)[0])]
+    assert "⬇️ Unduh klasemen (.csv)" in hasil["unduh"]
