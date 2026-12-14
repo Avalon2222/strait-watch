@@ -323,6 +323,26 @@ Yang paling penting tetap sumber aslinya. Sebutkan juga:
 - [ITU-R M.585: Assignment and use of identities in the maritime mobile service](https://www.itu.int/rec/R-REC-M.585), International Telecommunication Union
 - [Wikipedia bahasa Indonesia dan Inggris (koordinat dan daftar lokasi)](https://www.wikipedia.org/), Wikimedia Foundation. Lisensi: CC BY-SA 4.0
 
+## 🔢 Format angka ringkas
+
+Angka besar lebih enak dibaca dalam bentuk ringkas. Modul `src/angka_singkat.py` menyediakan helper kecil
+yang bisa dipakai di mana saja:
+
+| Fungsi | Contoh | Hasil |
+|---|---|---|
+| `singkat(nilai)` | `singkat(2_500_000)` | `2,5 jt` |
+| `ribuan(nilai, desimal)` | `ribuan(1234.5, 2)` | `1.234,50` |
+| `persen_dari(bagian, total)` | `persen_dari(25, 200)` | `12,5%` |
+| `format_tabel(df)` | semua kolom angka | teks siap tampil |
+
+Satuan yang dipakai: `rb` (ribu), `jt` (juta), `M` (miliar), `T` (triliun). Nilai kosong ditampilkan sebagai `–`.
+Coba langsung dari terminal:
+
+```bash
+python -m src.angka_singkat 1234567
+# 1,2 jt	1.234.567
+```
+
 ## Lisensi
 
 Kode berlisensi MIT. Data posisi kapal dari [aisstream.io](https://aisstream.io) tunduk pada ketentuan layanannya
