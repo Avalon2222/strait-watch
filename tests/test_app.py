@@ -69,6 +69,17 @@ def klasemen_halaman(at):
             "kolom": [list(d.value.columns) for d in blok.dataframe], "unduh": [b.label for b in blok.download_button]}
 
 
+def paket_data_halaman(at):
+    """Baca isi 📦 Paket data lengkap (kalau ada di halaman ini): caption, daftar berkas, dan tombol unduh."""
+    from src import paket_data
+    blok = [e for e in at.expander if e.label == paket_data.JUDUL]
+    if not blok:
+        return None
+    blok = blok[0]
+    return {"caption": [c.value for c in blok.caption], "berkas": list(blok.dataframe[0].value["Berkas"]),
+            "unduh": [b.label for b in blok.download_button]}
+
+
 @pytest.fixture(scope="module")
 def per_halaman():
     """Jalankan app sekali, lalu buka setiap halaman lewat kontrol navigasi."""
@@ -97,6 +108,7 @@ def per_halaman():
             "kamus": kamus_data_halaman(at),
             "periode": periode_halaman(at),
             "klasemen": klasemen_halaman(at),
+            "paket": paket_data_halaman(at),
         }
     return hasil
 
@@ -258,3 +270,13 @@ def test_klasemen_bawaan_dari_berkas_contoh(per_halaman):
     assert hasil["caption"][:2] == [klasemen.PENGANTAR, klasemen.teks_ringkasan(k)]
     assert hasil["kolom"] == [list(klasemen.tabel_klasemen(k)[0])]
     assert "⬇️ Unduh klasemen (.csv)" in hasil["unduh"]
+
+
+def test_paket_data_lengkap_ada_di_satu_halaman(per_halaman):
+    from src import paket_data
+    hasil = [isi["paket"] for isi in per_halaman.values() if isi["paket"]]
+    assert len(hasil) == 1, "paket data ada di tepat satu halaman"
+    isi = paket_data.daftar_isi()
+    assert hasil[0]["caption"] == [paket_data.PENGANTAR, paket_data.teks_ringkasan(isi)]
+    assert hasil[0]["berkas"] == [i.arsip for i in isi]
+    assert hasil[0]["unduh"] == ["⬇️ Unduh paket data (.zip)"]

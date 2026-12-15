@@ -17,7 +17,7 @@ from streamlit_folium import st_folium
 
 from src import (
     ais, aksesibel, analisis, cuplikan, dua_periode, glosarium, kamus_data, kesegaran, klasemen, laporan, muat_data,
-    mulai_cepat, panduan, pencarian, peta, portwatch, sitasi, tautan,
+    mulai_cepat, paket_data, panduan, pencarian, peta, portwatch, sitasi, tautan,
 )
 from src import mmsi as km
 
@@ -87,6 +87,13 @@ def muat_tabel_periode():
 def muat_tabel_klasemen():
     """Berkas data yang punya kolom kategori, dimuat sekali untuk 🏆 Klasemen."""
     return klasemen.muat_berkas_kategori()
+
+
+@st.cache_data(show_spinner="Menyiapkan paket data…")
+def muat_paket_data(tanda: tuple) -> tuple[list, bytes]:
+    """Daftar isi + ZIP paket data; dihitung ulang hanya kalau ``paket_data.tanda_isi()`` berubah."""
+    isi = paket_data.daftar_isi()
+    return isi, paket_data.buat_zip(isi)
 
 
 @st.cache_data(show_spinner="Menyusun kamus data…")
@@ -885,6 +892,17 @@ if halaman == H_CARA:
             st.download_button("⬇️ Unduh laporan perubahan (.md)",
                                cuplikan.laporan_markdown(daftar_perubahan, cuplikan_lama.get("dibuat"), sitasi.PROYEK.judul),
                                cuplikan.nama_berkas_laporan(), "text/markdown", key="unduh_perubahan")
+
+    # APA: semua berkas data plus kamus, sumber, sitasi, dan lisensi dalam satu ZIP. MENGAPA: orang yang ingin
+    # mengolah ulang angkanya cukup mengunduh sekali, lalu bisa mengecek keasliannya lewat MANIFEST.csv.
+    with st.expander(paket_data.JUDUL):
+        st.caption(paket_data.PENGANTAR)
+        isi_paket, zip_paket = muat_paket_data(paket_data.tanda_isi())
+        st.caption(paket_data.teks_ringkasan(isi_paket))
+        st.dataframe(pd.DataFrame(paket_data.tabel_isi(isi_paket)), hide_index=True, width="stretch")
+        if isi_paket:
+            st.download_button("⬇️ Unduh paket data (.zip)", zip_paket, paket_data.nama_berkas_zip(), "application/zip",
+                               key="unduh_paket_data")
 
     # APA: glosarium yang bisa dicari. MENGAPA: banyak singkatan teknis; pembaca baru bisa langsung mencari artinya.
     with st.expander(sitasi.JUDUL):
