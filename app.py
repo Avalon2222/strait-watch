@@ -835,6 +835,10 @@ if halaman == H_CARA:
             if ps_syarat:
                 st.dataframe(pd.DataFrame(penyaring.tabel_syarat(ps_syarat)), hide_index=True, width="stretch")
             st.dataframe(penyaring.tabel_tampil(ps_hasil), hide_index=True, width="stretch")
+            if len(ps_hasil) > penyaring.MAKS_TAMPIL:
+                st.caption(f"Hanya {penyaring.MAKS_TAMPIL} baris pertama yang tampil; berkas unduhannya memuat semua baris.")
+            st.download_button("⬇️ Unduh hasil saringan (.csv)", penyaring.csv_hasil(ps_hasil),
+                               penyaring.nama_berkas_csv(ps_berkas, ps_syarat), "text/csv", key="unduh_saringan")
     # APA: klasemen kategori menurut satu ukuran. MENGAPA: "siapa yang paling besar?" adalah pertanyaan pertama pada
     # tabel apa pun, dan jawabannya tidak boleh bergantung pada pengurutan manual di spreadsheet.
     with st.expander(klasemen.JUDUL):
