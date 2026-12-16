@@ -80,6 +80,31 @@ def paket_data_halaman(at):
             "unduh": [b.label for b in blok.download_button]}
 
 
+def penyaring_halaman(at):
+    """Baca isi 🎛️ Saring tabel per kolom (kalau ada di halaman ini): keadaan awal, lalu hasil satu syarat contoh."""
+    from src import penyaring
+    blok = [e for e in at.expander if e.label == penyaring.JUDUL]
+    if not blok:
+        return None
+    blok = blok[0]
+    isi = {"caption": [c.value for c in blok.caption], "berkas": at.selectbox(key="saring_berkas").value,
+           "opsi": list(at.selectbox(key="saring_berkas").options),
+           "kolom": list(at.multiselect(key="saring_kolom").options),
+           "baris": [len(d.value) for d in blok.dataframe], "unduh": [b.label for b in blok.download_button]}
+    df = penyaring.muat_berkas_tabel()[penyaring.BERKAS_CONTOH]
+    syarat = penyaring.urai(penyaring.CONTOH[0], df)
+    at.multiselect(key="saring_kolom").select(syarat.kolom).run()
+    if syarat.jenis == penyaring.KATEGORI:
+        for nilai in syarat.nilai:
+            at.multiselect(key=f"saring_nilai_{syarat.kolom}").select(nilai).run()
+    else:
+        at.text_input(key=f"saring_nilai_{syarat.kolom}").set_value(syarat.nilai[0]).run()
+    blok = next(e for e in at.expander if e.label == penyaring.JUDUL)
+    isi["syarat"] = {"caption": [c.value for c in blok.caption], "syarat": list(blok.dataframe[0].value["Syarat"]),
+                     "baris": [len(d.value) for d in blok.dataframe]}
+    return isi
+
+
 @pytest.fixture(scope="module")
 def per_halaman():
     """Jalankan app sekali, lalu buka setiap halaman lewat kontrol navigasi."""
@@ -108,6 +133,7 @@ def per_halaman():
             "kamus": kamus_data_halaman(at),
             "periode": periode_halaman(at),
             "klasemen": klasemen_halaman(at),
+            "penyaring": penyaring_halaman(at),
             "paket": paket_data_halaman(at),
         }
     return hasil
@@ -280,3 +306,23 @@ def test_paket_data_lengkap_ada_di_satu_halaman(per_halaman):
     assert hasil[0]["caption"] == [paket_data.PENGANTAR, paket_data.teks_ringkasan(isi)]
     assert hasil[0]["berkas"] == [i.arsip for i in isi]
     assert hasil[0]["unduh"] == ["⬇️ Unduh paket data (.zip)"]
+
+
+def test_saring_tabel_ada_di_satu_halaman(per_halaman):
+    from src import penyaring
+    berisi = {h: isi["penyaring"] for h, isi in per_halaman.items() if isi["penyaring"]}
+    assert len(berisi) == 1
+    isi = next(iter(berisi.values()))
+    tabel = penyaring.muat_berkas_tabel()
+    df = tabel[penyaring.BERKAS_CONTOH]
+    assert isi["opsi"] == list(tabel) and isi["berkas"] == penyaring.BERKAS_CONTOH
+    assert isi["kolom"] == list(penyaring.jenis_kolom(df))
+    assert isi["caption"][:2] == [penyaring.PENGANTAR, penyaring.teks_ringkasan(len(df), len(df), [])]
+    assert isi["baris"] == [min(len(df), penyaring.MAKS_TAMPIL)]
+    syarat = penyaring.urai(penyaring.CONTOH[0], df)
+    assert syarat.jenis == penyaring.jenis_kolom(df)[syarat.kolom]
+    hasil = penyaring.terapkan(df, [syarat])
+    assert 0 < len(hasil) < len(df)
+    assert isi["syarat"]["caption"][1] == penyaring.teks_ringkasan(len(df), len(hasil), [syarat])
+    assert isi["syarat"]["syarat"] == [penyaring.keterangan(syarat)]
+    assert isi["syarat"]["baris"] == [1, min(len(hasil), penyaring.MAKS_TAMPIL)]
