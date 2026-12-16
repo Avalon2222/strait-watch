@@ -319,6 +319,7 @@ def test_saring_tabel_ada_di_satu_halaman(per_halaman):
     assert isi["kolom"] == list(penyaring.jenis_kolom(df))
     assert isi["caption"][:2] == [penyaring.PENGANTAR, penyaring.teks_ringkasan(len(df), len(df), [])]
     assert isi["baris"] == [min(len(df), penyaring.MAKS_TAMPIL)]
+    assert isi["unduh"] == ["⬇️ Unduh hasil saringan (.csv)"]
     syarat = penyaring.urai(penyaring.CONTOH[0], df)
     assert syarat.jenis == penyaring.jenis_kolom(df)[syarat.kolom]
     hasil = penyaring.terapkan(df, [syarat])
