@@ -16,8 +16,8 @@ import streamlit as st
 from streamlit_folium import st_folium
 
 from src import (
-    ais, aksesibel, analisis, cuplikan, dua_periode, glosarium, kamus_data, kesegaran, klasemen, laporan, muat_data,
-    mulai_cepat, paket_data, panduan, pencarian, penyaring, peta, portwatch, sitasi, tautan,
+    ais, aksesibel, analisis, cuplikan, dua_periode, ekspor_excel, glosarium, kamus_data, kesegaran, klasemen,
+    laporan, muat_data, mulai_cepat, paket_data, panduan, pencarian, penyaring, peta, portwatch, sitasi, tautan,
 )
 from src import mmsi as km
 
@@ -100,6 +100,13 @@ def muat_paket_data(tanda: tuple) -> tuple[list, bytes]:
     """Daftar isi + ZIP paket data; dihitung ulang hanya kalau ``paket_data.tanda_isi()`` berubah."""
     isi = paket_data.daftar_isi()
     return isi, paket_data.buat_zip(isi)
+
+
+@st.cache_data(show_spinner="Menyusun buku kerja Excel…")
+def muat_ekspor_excel(tanda: tuple) -> tuple[list, bytes]:
+    """Daftar isi + buku kerja Excel semua tabel; dihitung ulang hanya kalau ``paket_data.tanda_isi()`` berubah."""
+    tabel = ekspor_excel.muat_tabel_semua()
+    return ekspor_excel.daftar_isi(tabel), ekspor_excel.buat_excel(tabel)
 
 
 @st.cache_data(show_spinner="Menyusun kamus data…")
@@ -946,6 +953,17 @@ if halaman == H_CARA:
             st.download_button("⬇️ Unduh laporan perubahan (.md)",
                                cuplikan.laporan_markdown(daftar_perubahan, cuplikan_lama.get("dibuat"), sitasi.PROYEK.judul),
                                cuplikan.nama_berkas_laporan(), "text/markdown", key="unduh_perubahan")
+
+    # APA: semua berkas tabel di data/ dalam satu buku kerja Excel, satu lembar per berkas plus lembar Daftar isi.
+    # MENGAPA: banyak orang lebih nyaman mengolah angka di spreadsheet daripada membuka belasan CSV satu per satu.
+    with st.expander(ekspor_excel.JUDUL):
+        st.caption(ekspor_excel.PENGANTAR)
+        daftar_excel, buku_excel = muat_ekspor_excel(paket_data.tanda_isi())
+        st.caption(ekspor_excel.teks_ringkasan(daftar_excel))
+        if daftar_excel:
+            st.dataframe(ekspor_excel.tabel_daftar(daftar_excel), hide_index=True, width="stretch")
+            st.download_button("⬇️ Unduh semua tabel (.xlsx)", buku_excel, ekspor_excel.nama_berkas_excel(),
+                               "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="unduh_excel")
 
     # APA: semua berkas data plus kamus, sumber, sitasi, dan lisensi dalam satu ZIP. MENGAPA: orang yang ingin
     # mengolah ulang angkanya cukup mengunduh sekali, lalu bisa mengecek keasliannya lewat MANIFEST.csv.
