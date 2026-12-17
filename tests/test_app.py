@@ -105,6 +105,17 @@ def penyaring_halaman(at):
     return isi
 
 
+def ekspor_excel_halaman(at):
+    """Baca isi 📗 Ekspor ke Excel (kalau ada di halaman ini): caption, daftar berkas, dan tombol unduh."""
+    from src import ekspor_excel
+    blok = [e for e in at.expander if e.label == ekspor_excel.JUDUL]
+    if not blok:
+        return None
+    blok = blok[0]
+    return {"caption": [c.value for c in blok.caption], "berkas": list(blok.dataframe[0].value["berkas"]),
+            "unduh": [b.label for b in blok.download_button]}
+
+
 @pytest.fixture(scope="module")
 def per_halaman():
     """Jalankan app sekali, lalu buka setiap halaman lewat kontrol navigasi."""
@@ -135,6 +146,7 @@ def per_halaman():
             "klasemen": klasemen_halaman(at),
             "penyaring": penyaring_halaman(at),
             "paket": paket_data_halaman(at),
+            "excel": ekspor_excel_halaman(at),
         }
     return hasil
 
@@ -327,3 +339,13 @@ def test_saring_tabel_ada_di_satu_halaman(per_halaman):
     assert isi["syarat"]["caption"][1] == penyaring.teks_ringkasan(len(df), len(hasil), [syarat])
     assert isi["syarat"]["syarat"] == [penyaring.keterangan(syarat)]
     assert isi["syarat"]["baris"] == [1, min(len(hasil), penyaring.MAKS_TAMPIL)]
+
+
+def test_ekspor_excel_ada_di_satu_halaman(per_halaman):
+    from src import ekspor_excel
+    ada = [isi["excel"] for isi in per_halaman.values() if isi["excel"]]
+    assert len(ada) == 1
+    daftar = ekspor_excel.daftar_isi(ekspor_excel.muat_tabel_semua())
+    assert ada[0]["caption"] == [ekspor_excel.PENGANTAR, ekspor_excel.teks_ringkasan(daftar)]
+    assert ada[0]["berkas"] == [d["berkas"] for d in daftar]
+    assert ada[0]["unduh"] == ["⬇️ Unduh semua tabel (.xlsx)"]
