@@ -8,3 +8,4 @@ venv/
 Thumbs.db
 data/sample/*.jsonl
 *-paket-data.zip
+*-semua-tabel.xlsx
