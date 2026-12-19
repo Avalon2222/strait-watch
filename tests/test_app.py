@@ -116,6 +116,30 @@ def ekspor_excel_halaman(at):
             "unduh": [b.label for b in blok.download_button]}
 
 
+def tabel_silang_halaman(at):
+    """Baca isi 🧮 Tabel silang (kalau ada di halaman ini): keadaan awal, lalu hasil pasangan kolom contoh."""
+    from src import tabel_silang
+    blok = [e for e in at.expander if e.label == tabel_silang.JUDUL]
+    if not blok:
+        return None
+    blok = blok[0]
+    angka = [w for w in at.selectbox if w.key == "silang_angka"]
+    isi = {"caption": [c.value for c in blok.caption], "berkas": at.selectbox(key="silang_berkas").value,
+           "opsi": list(at.selectbox(key="silang_berkas").options),
+           "sumbu": list(at.selectbox(key="silang_baris").options),
+           "pilihan": (at.selectbox(key="silang_baris").value, at.selectbox(key="silang_kolom").value,
+                       at.selectbox(key="silang_ukuran").value, angka[0].value if angka else None),
+           "maks": at.radio(key="silang_maks").value, "tampilan": at.radio(key="silang_tampilan").value,
+           "kolom": [list(d.value.columns) for d in blok.dataframe],
+           "baris": [list(d.value.iloc[:, 0]) for d in blok.dataframe],
+           "unduh": [b.label for b in blok.download_button]}
+    at.selectbox(key="silang_baris").select(tabel_silang.CONTOH[0]).run()
+    at.selectbox(key="silang_kolom").select(tabel_silang.CONTOH[1]).run()
+    blok = next(e for e in at.expander if e.label == tabel_silang.JUDUL)
+    isi["contoh"] = {"caption": [c.value for c in blok.caption], "kolom": [list(d.value.columns) for d in blok.dataframe]}
+    return isi
+
+
 @pytest.fixture(scope="module")
 def per_halaman():
     """Jalankan app sekali, lalu buka setiap halaman lewat kontrol navigasi."""
@@ -147,6 +171,7 @@ def per_halaman():
             "penyaring": penyaring_halaman(at),
             "paket": paket_data_halaman(at),
             "excel": ekspor_excel_halaman(at),
+            "silang": tabel_silang_halaman(at),
         }
     return hasil
 
@@ -349,3 +374,24 @@ def test_ekspor_excel_ada_di_satu_halaman(per_halaman):
     assert ada[0]["caption"] == [ekspor_excel.PENGANTAR, ekspor_excel.teks_ringkasan(daftar)]
     assert ada[0]["berkas"] == [d["berkas"] for d in daftar]
     assert ada[0]["unduh"] == ["⬇️ Unduh semua tabel (.xlsx)"]
+
+
+def test_tabel_silang_ada_di_satu_halaman(per_halaman):
+    from src import tabel_silang
+    berisi = {h: isi["silang"] for h, isi in per_halaman.items() if isi["silang"]}
+    assert len(berisi) == 1
+    isi = next(iter(berisi.values()))
+    tabel = tabel_silang.muat_berkas_silang()
+    df = tabel[tabel_silang.BERKAS_CONTOH]
+    assert isi["opsi"] == list(tabel) and isi["berkas"] == tabel_silang.BERKAS_CONTOH
+    assert isi["sumbu"] == tabel_silang.kolom_silang(df)
+    baris, kolom, ukuran, angka = tabel_silang.bawaan(df)
+    assert isi["pilihan"] == (baris, kolom, ukuran, angka)
+    assert isi["maks"] == tabel_silang.MAKS_KATEGORI and isi["tampilan"] == tabel_silang.ANGKA
+    hasil = tabel_silang.hitung(df, baris, kolom, ukuran, angka)
+    teks = tabel_silang.tabel_teks(hasil)
+    assert isi["caption"][:2] == [tabel_silang.PENGANTAR, tabel_silang.teks_ringkasan(hasil)]
+    assert isi["kolom"] == [list(teks.columns)] and isi["baris"] == [list(teks[baris])]
+    contoh = tabel_silang.hitung(df, *tabel_silang.CONTOH, ukuran, angka)
+    assert isi["contoh"]["caption"][1] == tabel_silang.teks_ringkasan(contoh)
+    assert isi["contoh"]["kolom"] == [list(tabel_silang.tabel_teks(contoh).columns)]
