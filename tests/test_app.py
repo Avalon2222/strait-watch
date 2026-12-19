@@ -392,6 +392,7 @@ def test_tabel_silang_ada_di_satu_halaman(per_halaman):
     teks = tabel_silang.tabel_teks(hasil)
     assert isi["caption"][:2] == [tabel_silang.PENGANTAR, tabel_silang.teks_ringkasan(hasil)]
     assert isi["kolom"] == [list(teks.columns)] and isi["baris"] == [list(teks[baris])]
+    assert isi["unduh"][-1] == "⬇️ Unduh tabel silang (.csv)"
     contoh = tabel_silang.hitung(df, *tabel_silang.CONTOH, ukuran, angka)
     assert isi["contoh"]["caption"][1] == tabel_silang.teks_ringkasan(contoh)
     assert isi["contoh"]["kolom"] == [list(tabel_silang.tabel_teks(contoh).columns)]
