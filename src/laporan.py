@@ -9,6 +9,7 @@ import pandas as pd
 
 from src import analisis
 from src import mmsi as km
+from src.angka_singkat import ribuan
 
 
 def cek_kualitas(df: pd.DataFrame) -> pd.DataFrame:
@@ -57,8 +58,8 @@ def laporan_markdown(df: pd.DataFrame, n_teratas: int = 5) -> str:
         return "\n".join(baris)
     r = analisis.ringkasan(df)
     baris += [
-        f"- Kapal terpantau: **{r['total']:,}** dari **{r['jumlah_bendera']}** bendera",
-        f"- Bendera Indonesia: **{r['indonesia']:,}** ({r['persen_indonesia']:.0f}%)",
+        f"- Kapal terpantau: **{ribuan(r['total'])}** dari **{r['jumlah_bendera']}** bendera",
+        f"- Bendera Indonesia: **{ribuan(r['indonesia'])}** ({r['persen_indonesia']:.0f}%)",
         f"- Tanker **{r['tanker']}**, kargo **{r['kargo']}**; bergerak **{r['bergerak']}**, berlabuh **{r['berlabuh']}**",
         f"- Bendera teratas: **{r['bendera_teratas']}**; kategori teratas: **{r['kategori_teratas']}**",
     ]
@@ -82,7 +83,7 @@ def teks_bagikan(df: pd.DataFrame, batas: int = 280) -> str:
         return "Strait Watch: tidak ada kapal yang cocok dengan filter saat ini."
     r = analisis.ringkasan(df)
     teks = (
-        f"Strait Watch: {r['total']:,} kapal terpantau di Selat Malaka, {r['tanker']} tanker dan {r['kargo']} kargo dari "
+        f"Strait Watch: {ribuan(r['total'])} kapal terpantau di Selat Malaka, {r['tanker']} tanker dan {r['kargo']} kargo dari "
         f"{r['jumlah_bendera']} bendera. Bendera Indonesia {r['persen_indonesia']:.0f}%, teratas {r['bendera_teratas']}. "
         f"#AIS #SelatMalaka"
     )

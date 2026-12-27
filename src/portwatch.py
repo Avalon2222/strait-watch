@@ -17,6 +17,8 @@ import urllib.request
 import numpy as np
 import pandas as pd
 
+from src.angka_singkat import ribuan
+
 URL_HARIAN = ("https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/"
               "Daily_Chokepoints_Data/FeatureServer/0/query")
 URL_CHOKEPOINT = ("https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/"
@@ -282,7 +284,7 @@ def temuan_cepat(df: pd.DataFrame) -> list[str]:
     kalimat = []
     bd = bandingkan(df, 365)
     if not bd.empty:
-        kalimat.append(f"Selat tersibuk setahun terakhir: {bd.iloc[0]['selat']} dengan {bd.iloc[0]['rata_harian']:,.0f} kapal per hari.")
+        kalimat.append(f"Selat tersibuk setahun terakhir: {bd.iloc[0]['selat']} dengan {ribuan(bd.iloc[0]['rata_harian'])} kapal per hari.")
     alki = bd[bd["alki"].astype(str).str.startswith("ALKI")]
     malaka = bd[bd["portid"] == "chokepoint5"]
     if not alki.empty and not malaka.empty and malaka.iloc[0]["rata_harian"] > 0:

@@ -20,7 +20,7 @@ def test_live_berhasil(monkeypatch):
     df, sumber, pesan = muat_data.muat_live_atau_sampel("kunci", durasi=10)
     assert sumber == "live"
     assert list(df["mmsi"]) == ["525019001"]
-    assert "1,234 pesan" in pesan and "10 detik" in pesan
+    assert "1.234 pesan" in pesan and "10 detik" in pesan
 
 
 def test_live_di_luar_kotak_jatuh_ke_sampel(monkeypatch):

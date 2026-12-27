@@ -63,3 +63,10 @@ def test_teks_bagikan_lengkap_dan_dipotong(kapal, pelabuhan):
 
 def test_teks_bagikan_kosong(kapal):
     assert "tidak ada kapal" in laporan.teks_bagikan(kapal.iloc[0:0])
+
+
+def test_angka_ribuan_memakai_titik(kapal, pelabuhan):
+    satu = analisis.perkaya(kapal, pelabuhan).iloc[[0]]
+    banyak = pd.concat([satu.assign(mmsi=str(525_000_000 + i)) for i in range(1234)], ignore_index=True)
+    assert "Kapal terpantau: **1.234** dari" in laporan.laporan_markdown(banyak)
+    assert laporan.teks_bagikan(banyak).startswith("Strait Watch: 1.234 kapal terpantau")
