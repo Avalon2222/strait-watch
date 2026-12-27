@@ -89,6 +89,25 @@ def konsentrasi_halaman(at):
     return isi
 
 
+def tren_halaman(at):
+    """Baca isi 📈 Tren per periode (kalau ada di halaman ini): keadaan awal, lalu hasil sesudah dipersempit ke satu selat."""
+    from src import tren_periode
+    blok = [e for e in at.expander if e.label == tren_periode.JUDUL]
+    if not blok:
+        return None
+    blok = blok[0]
+    isi = {"caption": [c.value for c in blok.caption], "opsi": list(at.selectbox(key="tren_berkas").options),
+           "pilihan": (at.selectbox(key="tren_berkas").value, at.selectbox(key="tren_waktu").value,
+                       at.selectbox(key="tren_ukuran").value, at.selectbox(key="tren_angka").value),
+           "satuan": at.radio(key="tren_satuan").value, "baris": [len(d.value) for d in blok.dataframe],
+           "unduh": [b.label for b in blok.download_button]}
+    at.selectbox(key="tren_kelompok").set_value("selat").run()
+    at.selectbox(key="tren_isi").set_value("Selat Malaka").run()
+    blok = next(e for e in at.expander if e.label == tren_periode.JUDUL)
+    isi["malaka"] = {"error": [e.value for e in at.exception], "caption": [c.value for c in blok.caption]}
+    return isi
+
+
 def paket_data_halaman(at):
     """Baca isi 📦 Paket data lengkap (kalau ada di halaman ini): caption, daftar berkas, dan tombol unduh."""
     from src import paket_data
@@ -189,6 +208,7 @@ def per_halaman():
             "periode": periode_halaman(at),
             "klasemen": klasemen_halaman(at),
             "konsentrasi": konsentrasi_halaman(at),
+            "tren": tren_halaman(at),
             "penyaring": penyaring_halaman(at),
             "paket": paket_data_halaman(at),
             "excel": ekspor_excel_halaman(at),
@@ -435,3 +455,22 @@ def test_konsentrasi_bawaan_lalu_ganti_target(per_halaman):
     separuh = konsentrasi.hitung(df, *pilihan, target=50)
     assert isi["separuh"]["caption"][1] == konsentrasi.teks_ringkasan(separuh), "ringkasan mengikuti target terpilih"
     assert isi["separuh"]["baris"] == [separuh.kunci]
+
+
+def test_tren_per_periode_bawaan_lalu_satu_selat(per_halaman):
+    from src import dua_periode, tren_periode
+    berisi = [isi["tren"] for isi in per_halaman.values() if isi["tren"]]
+    assert len(berisi) == 1, "tren per periode ada di tepat satu halaman"
+    isi = berisi[0]
+    tabel = dua_periode.muat_berkas_waktu()
+    df = tabel[tren_periode.BERKAS_CONTOH]
+    waktu = next(iter(dua_periode.kolom_waktu(df)))
+    ukuran, angka = tren_periode.bawaan(df)
+    assert isi["opsi"] == list(tabel) and isi["pilihan"] == (tren_periode.BERKAS_CONTOH, waktu, ukuran, angka)
+    hasil = tren_periode.susun(df, waktu, ukuran=ukuran, angka=angka)
+    assert isi["satuan"] == hasil.satuan and isi["baris"] == [len(hasil.tabel)]
+    assert isi["caption"][:2] == [tren_periode.PENGANTAR, tren_periode.teks_ringkasan(hasil)]
+    assert isi["unduh"][-1] == "⬇️ Unduh semua periode (.csv)"
+    malaka = tren_periode.susun(tren_periode.pilih_kelompok(df, "selat", "Selat Malaka"), waktu, None, ukuran, angka)
+    assert not isi["malaka"]["error"]
+    assert isi["malaka"]["caption"][1] == tren_periode.teks_ringkasan(malaka), "ringkasan mengikuti selat terpilih"
