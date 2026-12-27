@@ -21,6 +21,7 @@ from src import (
     sitasi, tabel_silang, tautan,
 )
 from src import mmsi as km
+from src.angka_singkat import ribuan
 
 # ------------------------------------------------------------------ konfigurasi
 st.set_page_config(page_title="Strait Watch", page_icon="🚢", layout="wide")
@@ -437,11 +438,11 @@ if halaman == H_TRANSIT:
                           & pw["tanggal"].between(tr["tanggal"].max() - pd.Timedelta(days=394), tr["tanggal"].max() - pd.Timedelta(days=365))]
         m1, m2, m3, m4 = st.columns(4)
         rata30 = akhir["n_total"].mean()
-        m1.metric("Kapal per hari (30 hari)", f"{rata30:,.0f}",
-                  f"{(rata30 / setahun_lalu['n_total'].mean() - 1) * 100:+.1f}% vs tahun lalu" if not setahun_lalu.empty else None)
-        m2.metric("Tanker per hari", f"{akhir['n_tanker'].mean():,.0f}", f"{100 * akhir['n_tanker'].sum() / max(akhir['n_total'].sum(), 1):.0f}% dari total", delta_color="off")
-        m3.metric("Kapasitas per hari", f"{akhir['capacity'].mean() / 1e6:,.1f} jt DWT")
-        m4.metric("Rekor harian", f"{tr['n_total'].max():,.0f}", f"{tr.loc[tr['n_total'].idxmax(), 'tanggal']:%d %b %Y}", delta_color="off")
+        m1.metric("Kapal per hari (30 hari)", ribuan(rata30),
+                  f"{(rata30 / setahun_lalu['n_total'].mean() - 1) * 100:+.1f}% vs tahun lalu".replace(".", ",") if not setahun_lalu.empty else None)
+        m2.metric("Tanker per hari", ribuan(akhir['n_tanker'].mean()), f"{100 * akhir['n_tanker'].sum() / max(akhir['n_total'].sum(), 1):.0f}% dari total", delta_color="off")
+        m3.metric("Kapasitas per hari", f"{ribuan(akhir['capacity'].mean() / 1e6, 1)} jt DWT")
+        m4.metric("Rekor harian", ribuan(tr['n_total'].max()), f"{tr.loc[tr['n_total'].idxmax(), 'tanggal']:%d %b %Y}", delta_color="off")
 
         fig = go.Figure()
         fig.add_trace(go.Scatter(x=tr["tanggal"], y=tr["n_total"], mode="lines", name="Harian",
@@ -483,10 +484,10 @@ if halaman == H_TRANSIT:
         pembanding = st.selectbox("Pembanding", lain, format_func=id_ke_nama.get, key="selat_pembanding")
         dua = portwatch.bandingkan_dua_selat(pw, pilih_id, pembanding, 365)
         b1, b2, b3, b4 = st.columns(4)
-        b1.metric(dua["a"]["selat"], f"{dua['a']['rata_harian']:,.0f} kapal/hari", f"tanker {dua['a']['persen_tanker']:.0f}%", delta_color="off")
-        b2.metric(dua["b"]["selat"], f"{dua['b']['rata_harian']:,.0f} kapal/hari", f"tanker {dua['b']['persen_tanker']:.0f}%", delta_color="off")
-        b3.metric("Rasio", "-" if pd.isna(dua["rasio"]) else f"{dua['rasio']:.1f}x")
-        b4.metric("Korelasi harian", "-" if pd.isna(dua["korelasi"]) else f"{dua['korelasi']:.2f}",
+        b1.metric(dua["a"]["selat"], f"{ribuan(dua['a']['rata_harian'])} kapal/hari", f"tanker {dua['a']['persen_tanker']:.0f}%", delta_color="off")
+        b2.metric(dua["b"]["selat"], f"{ribuan(dua['b']['rata_harian'])} kapal/hari", f"tanker {dua['b']['persen_tanker']:.0f}%", delta_color="off")
+        b3.metric("Rasio", "-" if pd.isna(dua["rasio"]) else f"{ribuan(dua['rasio'], 1)}x")
+        b4.metric("Korelasi harian", "-" if pd.isna(dua["korelasi"]) else ribuan(dua["korelasi"], 2),
                   help="Mendekati 1: kedua selat ramai dan sepi bersamaan. Mendekati 0: tidak saling terkait.")
         st.caption("365 hari terakhir dalam data PortWatch.")
 
@@ -563,7 +564,7 @@ if halaman == H_HEAT:
                                radius=radius_heat, blur=radius_heat + 4, pusat=pusat2, zoom=zoom2)
         st_folium(m2, use_container_width=True, height=580, returned_objects=[], key="peta_heatmap", center=pusat2, zoom=zoom2)
     st.caption(
-        f"Heatmap dibangun dari {info_jejak['baris']:,} posisi, {info_jejak['snapshot']} snapshot, "
+        f"Heatmap dibangun dari {ribuan(info_jejak['baris'])} posisi, {info_jejak['snapshot']} snapshot, "
         f"{info_jejak['kapal']} kapal unik ({fmt_wib(info_jejak['mulai'])} – {fmt_wib(info_jejak['selesai'])})."
     )
 
