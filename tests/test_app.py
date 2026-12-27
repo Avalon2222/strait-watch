@@ -69,6 +69,26 @@ def klasemen_halaman(at):
             "kolom": [list(d.value.columns) for d in blok.dataframe], "unduh": [b.label for b in blok.download_button]}
 
 
+def konsentrasi_halaman(at):
+    """Baca isi ⚖️ Konsentrasi (kalau ada di halaman ini): keadaan awal, lalu hasil sesudah target diganti ke 50 %."""
+    from src import konsentrasi
+    blok = [e for e in at.expander if e.label == konsentrasi.JUDUL]
+    if not blok:
+        return None
+    blok = blok[0]
+    angka = [w for w in at.selectbox if w.key == "konsentrasi_angka"]
+    isi = {"caption": [c.value for c in blok.caption], "berkas": at.selectbox(key="konsentrasi_berkas").value,
+           "opsi": list(at.selectbox(key="konsentrasi_berkas").options),
+           "pilihan": (at.selectbox(key="konsentrasi_kategori").value, at.selectbox(key="konsentrasi_ukuran").value,
+                       angka[0].value if angka else None),
+           "target": at.radio(key="konsentrasi_target").value, "baris": [len(d.value) for d in blok.dataframe],
+           "unduh": [b.label for b in blok.download_button]}
+    at.radio(key="konsentrasi_target").set_value(50).run()
+    blok = next(e for e in at.expander if e.label == konsentrasi.JUDUL)
+    isi["separuh"] = {"caption": [c.value for c in blok.caption], "baris": [len(d.value) for d in blok.dataframe]}
+    return isi
+
+
 def paket_data_halaman(at):
     """Baca isi 📦 Paket data lengkap (kalau ada di halaman ini): caption, daftar berkas, dan tombol unduh."""
     from src import paket_data
@@ -168,6 +188,7 @@ def per_halaman():
             "kamus": kamus_data_halaman(at),
             "periode": periode_halaman(at),
             "klasemen": klasemen_halaman(at),
+            "konsentrasi": konsentrasi_halaman(at),
             "penyaring": penyaring_halaman(at),
             "paket": paket_data_halaman(at),
             "excel": ekspor_excel_halaman(at),
@@ -396,3 +417,21 @@ def test_tabel_silang_ada_di_satu_halaman(per_halaman):
     contoh = tabel_silang.hitung(df, *tabel_silang.CONTOH, ukuran, angka)
     assert isi["contoh"]["caption"][1] == tabel_silang.teks_ringkasan(contoh)
     assert isi["contoh"]["kolom"] == [list(tabel_silang.tabel_teks(contoh).columns)]
+
+
+def test_konsentrasi_bawaan_lalu_ganti_target(per_halaman):
+    from src import konsentrasi
+    berisi = [isi["konsentrasi"] for isi in per_halaman.values() if isi["konsentrasi"]]
+    assert len(berisi) == 1, "konsentrasi ada di tepat satu halaman"
+    isi = berisi[0]
+    tabel = konsentrasi.muat_berkas_konsentrasi()
+    assert isi["opsi"] == list(tabel) and isi["berkas"] == konsentrasi.BERKAS_CONTOH
+    df = tabel[konsentrasi.BERKAS_CONTOH]
+    pilihan = konsentrasi.bawaan(df)
+    assert isi["pilihan"] == pilihan and isi["target"] == konsentrasi.TARGET
+    hasil = konsentrasi.hitung(df, *pilihan)
+    assert isi["caption"][:2] == [konsentrasi.PENGANTAR, konsentrasi.teks_ringkasan(hasil)]
+    assert isi["baris"] == [hasil.kunci] and isi["unduh"][-1] == "⬇️ Unduh semua kategori (.csv)"
+    separuh = konsentrasi.hitung(df, *pilihan, target=50)
+    assert isi["separuh"]["caption"][1] == konsentrasi.teks_ringkasan(separuh), "ringkasan mengikuti target terpilih"
+    assert isi["separuh"]["baris"] == [separuh.kunci]
