@@ -1,11 +1,14 @@
-"""Merekam sampel offline dari aisstream.io ke data/sample/.
+"""Merekam sampel offline dari Open Waters AIS ke data/sample/.
 
 Contoh (10 menit, satu posisi per kapal per 60 detik):
-    AISSTREAM_API_KEY=... python scripts/rekam_sampel.py --durasi 600 --interval 60
+    python scripts/rekam_sampel.py --kontak https://contoh.id/kontak --durasi 600 --interval 60
+
+Skrip ini berjalan di luar browser, dan Open Waters mewajibkan program seperti itu menyebut cara menghubungi
+pembuatnya di User-Agent. Isi ``--kontak`` dengan alamat milik sendiri; tidak ada nilai bawaan.
 
 Hasil:
-- data/sample/posisi.csv       satu baris = satu kapal pada satu "snapshot" (bucket waktu)
-- data/sample/kapal_statis.csv satu baris = satu kapal (nama, tipe, tujuan, dimensi) yang sempat mengirim pesan statis
+- data/sample/posisi.csv       satu baris = satu kapal pada satu snapshot
+- data/sample/kapal_statis.csv satu baris = satu kapal (nama, tipe, tujuan, dimensi) yang data statisnya diketahui
 """
 
 from __future__ import annotations
@@ -14,6 +17,7 @@ import argparse
 import json
 import sys
 import time
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -28,7 +32,7 @@ DIR_SAMPEL = Path(__file__).resolve().parent.parent / "data" / "sample"
 def rapikan_posisi(baris: list[dict]) -> pd.DataFrame:
     """Buang posisi di luar kotak Selat, urutkan per snapshot, dan bulatkan koordinat ke 5 desimal (±1 m).
 
-    Rekaman tanpa satu pun posisi (kunci salah, server sepi) tetap menghasilkan tabel berkolom lengkap.
+    Rekaman tanpa satu pun posisi (server sepi) tetap menghasilkan tabel berkolom lengkap.
     """
     df = pd.DataFrame(baris, columns=None if baris else ais.KOLOM_POSISI)
     df = df[df["lat"].between(ais.BBOX_SELAT["lamin"], ais.BBOX_SELAT["lamax"])
@@ -39,61 +43,49 @@ def rapikan_posisi(baris: list[dict]) -> pd.DataFrame:
     return df.reset_index(drop=True)
 
 
-def rekam(api_key: str, durasi: int, interval: int, keluaran: Path = DIR_SAMPEL) -> tuple[pd.DataFrame, pd.DataFrame]:
-    from websockets.exceptions import WebSocketException
-    from websockets.sync.client import connect
+def ambil(kontak: str) -> list[dict]:
+    """Satu permintaan: semua fitur di kotak Selat saat ini."""
+    permintaan = urllib.request.Request(ais.url_area(), headers={"User-Agent": f"rekam-sampel/1.0 ({kontak})"})
+    with urllib.request.urlopen(permintaan, timeout=30) as jawaban:
+        return json.load(jawaban).get("features") or []
 
-    keluaran.mkdir(parents=True, exist_ok=True)
-    posisi: dict[tuple[str, int], dict] = {}   # (mmsi, bucket) -> posisi terakhir dalam bucket
+
+def rekam(kontak: str, durasi: int, interval: int, keluaran: Path = DIR_SAMPEL) -> tuple[pd.DataFrame, pd.DataFrame]:
+    posisi: list[dict] = []
     statis: dict[str, dict] = {}
-    mulai = time.time()
-    jumlah = 0
-    while time.time() - mulai < durasi:
+    jumlah = max(1, durasi // interval)
+    for i in range(jumlah):
+        if i:
+            time.sleep(interval)
         try:
-            with connect(ais.URL_STREAM, compression="deflate", open_timeout=15) as ws:
-                ws.send(json.dumps(ais.pesan_langganan(api_key)))
-                while time.time() - mulai < durasi:
-                    try:
-                        mentah = ws.recv(timeout=5)
-                    except TimeoutError:
-                        continue
-                    pesan = json.loads(mentah)
-                    if "error" in pesan and "MessageType" not in pesan:
-                        raise SystemExit(f"aisstream.io menolak: {pesan['error']}")
-                    hasil = ais.urai_pesan(pesan)
-                    jumlah += 1
-                    if hasil is None:
-                        continue
-                    jenis, baris = hasil
-                    if jenis == "statis":
-                        statis[baris["mmsi"]] = baris
-                        continue
-                    bucket = int((time.time() - mulai) // interval)
-                    baris["waktu_snapshot"] = datetime.fromtimestamp(mulai + bucket * interval, tz=timezone.utc).replace(microsecond=0)
-                    posisi[(baris["mmsi"], bucket)] = baris
-                    if jumlah % 200 == 0:
-                        print(f"  {jumlah:,} pesan, {len({k[0] for k in posisi})} kapal, {len(statis)} data statis", flush=True)
-        except (WebSocketException, OSError) as exc:
-            # Koneksi panjang kadang diputus server; sambung ulang dan lanjutkan rekaman.
-            print(f"  koneksi terputus ({type(exc).__name__}), menyambung ulang...", flush=True)
-            time.sleep(3)
+            fitur = ambil(kontak)
+        except (OSError, ValueError) as exc:
+            # Satu permintaan gagal tidak menghentikan rekaman; snapshot berikutnya tetap dicoba.
+            print(f"  snapshot {i + 1} gagal ({type(exc).__name__}: {exc})", flush=True)
+            continue
+        df = ais.ke_dataframe(fitur, datetime.now(timezone.utc).replace(microsecond=0))
+        posisi += df[ais.KOLOM_POSISI].to_dict("records")
+        for b in df.rename(columns={"nama": "nama_statis"})[ais.KOLOM_STATIS].to_dict("records"):
+            if pd.notna(b["tipe_kode"]) or b["tujuan"]:
+                statis[b["mmsi"]] = b
+        print(f"  snapshot {i + 1}/{jumlah}: {len(df)} kapal, {len(statis)} data statis", flush=True)
 
-    df_pos = rapikan_posisi(list(posisi.values()))
+    if not posisi:
+        raise SystemExit("Tidak ada posisi yang terekam; sampel lama tidak diubah.")
+    keluaran.mkdir(parents=True, exist_ok=True)
+    df_pos = rapikan_posisi(posisi)
     df_stat = pd.DataFrame(list(statis.values()), columns=ais.KOLOM_STATIS)
     df_pos.to_csv(keluaran / "posisi.csv", index=False)
     df_stat.to_csv(keluaran / "kapal_statis.csv", index=False)
-    print(f"Selesai: {jumlah:,} pesan, {len(df_pos):,} baris posisi, {df_pos['mmsi'].nunique()} kapal unik, "
+    print(f"Selesai: {len(df_pos):,} baris posisi, {df_pos['mmsi'].nunique()} kapal unik, "
           f"{len(df_stat)} kapal dengan data statis → {keluaran}")
     return df_pos, df_stat
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--durasi", type=int, default=600, help="lama mendengarkan, detik (default 600)")
-    p.add_argument("--interval", type=int, default=60, help="lebar bucket snapshot, detik (default 60)")
-    p.add_argument("--api-key", default=None, help="kunci aisstream.io (default: variabel AISSTREAM_API_KEY)")
+    p.add_argument("--kontak", required=True, help="cara menghubungi perekam, dikirim ke Open Waters di User-Agent")
+    p.add_argument("--durasi", type=int, default=600, help="lama merekam, detik (default 600)")
+    p.add_argument("--interval", type=int, default=60, help="jarak antar snapshot, detik (default 60, minimal 10)")
     args = p.parse_args()
-    kunci = args.api_key or ais.ambil_api_key()
-    if not kunci:
-        raise SystemExit("Isi --api-key atau variabel lingkungan AISSTREAM_API_KEY.")
-    rekam(kunci, args.durasi, args.interval)
+    rekam(args.kontak, args.durasi, max(10, args.interval))

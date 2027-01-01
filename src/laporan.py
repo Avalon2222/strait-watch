@@ -73,7 +73,7 @@ def laporan_markdown(df: pd.DataFrame, n_teratas: int = 5) -> str:
     fase = unik.groupby("fase")["mmsi"].nunique().sort_values(ascending=False, kind="mergesort")
     baris += ["", "## Fase pelayaran", "", "| Fase | Kapal |", "|---|---|"]
     baris += [f"| {nama} | {int(jumlah)} |" for nama, jumlah in fase.items()]
-    baris += ["", "_Sumber: AIS via aisstream.io; diolah di Strait Watch._"]
+    baris += ["", "_Sumber: Open Waters AIS (https://openwaters.io/ais/); diolah di Strait Watch._"]
     return "\n".join(baris)
 
 

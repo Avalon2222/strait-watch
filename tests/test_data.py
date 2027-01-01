@@ -33,11 +33,6 @@ def test_sampel_offline_bisa_dimuat():
 
 
 @ada_sampel
-def test_live_tanpa_kunci_jatuh_ke_sampel():
-    df, sumber, pesan = muat_data.muat_live_atau_sampel(None)
-    assert sumber == "sampel" and not df.empty and "Kunci API" in pesan
-
-
 def test_posisi_terakhir():
     import pandas as pd
     t0 = pd.Timestamp("2026-11-02 10:00", tz="UTC")

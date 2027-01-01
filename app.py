@@ -1,4 +1,4 @@
-"""Strait Watch — peta kapal live di Selat Malaka dan Selat Singapura dari data AIS publik (aisstream.io).
+"""Strait Watch — peta kapal live di Selat Malaka dan Selat Singapura dari data AIS publik (Open Waters AIS).
 
 Jalankan: streamlit run app.py
 Struktur file ini dibaca dari atas ke bawah: konfigurasi → data → sidebar → KPI → halaman.
@@ -6,7 +6,6 @@ Struktur file ini dibaca dari atas ke bawah: konfigurasi → data → sidebar �
 
 from __future__ import annotations
 
-import os
 from datetime import timezone, timedelta
 
 import pandas as pd
@@ -16,7 +15,7 @@ import streamlit as st
 from streamlit_folium import st_folium
 
 from src import (
-    ais, aksesibel, analisis, cuplikan, dua_periode, ekspor_excel, glosarium, kamus_data, kesegaran, klasemen,
+    ais, ais_browser, aksesibel, analisis, cuplikan, dua_periode, ekspor_excel, glosarium, kamus_data, kesegaran, klasemen,
     konsentrasi, laporan, muat_data, mulai_cepat, paket_data, panduan, pencarian, penyaring, peta, portwatch,
     sitasi, tabel_silang, tautan, tren_periode,
 )
@@ -25,17 +24,6 @@ from src.angka_singkat import ribuan
 
 # ------------------------------------------------------------------ konfigurasi
 st.set_page_config(page_title="Strait Watch", page_icon="🚢", layout="wide")
-
-# Kunci API aisstream.io (gratis) dibaca dari st.secrets atau variabel lingkungan.
-# Di Streamlit Community Cloud: menu Settings → Secrets, isi:
-#   [aisstream]
-#   api_key = "..."
-try:
-    _kunci_secrets = st.secrets.get("aisstream", {}).get("api_key")
-    if _kunci_secrets:
-        os.environ.setdefault("AISSTREAM_API_KEY", str(_kunci_secrets))
-except Exception:  # tidak ada berkas secrets
-    pass
 
 WIB = timezone(timedelta(hours=7))
 TEAL = "#2ec4b6"
@@ -147,17 +135,24 @@ def sampel_df() -> pd.DataFrame:
     return analisis.perkaya(muat_data.muat_sampel(), pelabuhan_df())
 
 
-def ambil_live(durasi: int) -> tuple[pd.DataFrame, str, str]:
-    """Mendengarkan aliran AIS selama ``durasi`` detik. Hasilnya disimpan di session_state agar
-    pergantian filter tidak memicu pendengaran ulang; tekan Refresh untuk snapshot baru."""
-    cache_statis = st.session_state.setdefault("cache_statis", {})
-    with st.spinner(f"Mendengarkan aisstream.io selama {durasi} detik..."):
-        df, sumber, pesan = muat_data.muat_live_atau_sampel(ais.ambil_api_key(), durasi, cache_statis)
-    df = analisis.perkaya(df, pelabuhan_df())
-    st.session_state["snapshot_live"] = (df, sumber, pesan)
-    if sumber == "live":
-        tambah_ke_jejak_sesi(df)
-    return df, sumber, pesan
+def ambil_live(refresh: bool) -> tuple[pd.DataFrame, str, str]:
+    """Snapshot live terakhir. Permintaannya dikirim browser pengunjung, jadi jawabannya tiba pada rerun berikutnya;
+    selama menunggu, sampel offline yang tampil. Hasilnya disimpan di session_state agar pergantian filter tidak
+    memicu permintaan ulang; tekan Refresh untuk snapshot baru."""
+    ss = st.session_state
+    ss["nomor_live"] = ss.get("nomor_live", 1) + int(refresh)
+    jawaban = ais_browser.ambil([ais.url_area()], ss["nomor_live"])
+    if jawaban is not None and ss.get("nomor_diolah") != ss["nomor_live"]:
+        df, sumber, pesan = muat_data.muat_live_atau_sampel(jawaban)
+        df = analisis.perkaya(df, pelabuhan_df())
+        ss["nomor_diolah"] = ss["nomor_live"]
+        ss["snapshot_live"] = (df, sumber, pesan)
+        if sumber == "live":
+            tambah_ke_jejak_sesi(df)
+    if "snapshot_live" not in ss:
+        return sampel_df(), "sampel", (f"Mengambil posisi kapal terbaru dari {ais.NAMA_SUMBER}... "
+                                       "Sementara ini sampel offline yang tampil.")
+    return ss["snapshot_live"]
 
 
 def tambah_ke_jejak_sesi(snapshot: pd.DataFrame) -> pd.DataFrame:
@@ -187,34 +182,20 @@ with st.sidebar:
 
     sumber_pilihan = st.radio(
         "Data source",
-        ["Live (aisstream.io)", "Offline sample"],
+        ["Live (Open Waters AIS)", "Offline sample"],
         index=1 if tautan.baca_pilihan(params_url, "sumber", ["live", "sampel"], "live") == "sampel" else 0,
-        help="Live mendengarkan aliran AIS aisstream.io selama beberapa detik (perlu kunci API gratis). "
+        help="Live mengambil posisi terakhir setiap kapal dari Open Waters AIS, tanpa kunci. "
              "Sampel offline adalah rekaman yang disertakan dalam repositori.",
     )
-    ada_kunci = bool(ais.ambil_api_key())
-    if sumber_pilihan.startswith("Live") and not ada_kunci:
-        kunci_manual = st.text_input("aisstream.io API key", type="password",
-                                     help="Gratis: masuk dengan akun GitHub di aisstream.io, lalu buat kunci. "
-                                          "Kunci hanya disimpan di sesi browser ini.")
-        if kunci_manual.strip():
-            os.environ["AISSTREAM_API_KEY"] = kunci_manual.strip()
-            ada_kunci = True
-    durasi = st.slider("Listen duration (s)", 10, 60, ais.DURASI_DEFAULT, 5,
-                       help="Makin lama mendengarkan, makin banyak kapal (terutama yang berlabuh) yang sempat melapor.",
-                       disabled=not sumber_pilihan.startswith("Live"))
     kol_a, kol_b = st.columns(2)
-    refresh = kol_a.button("🔄 Refresh", width="stretch", help="Dengarkan aliran lagi dan ambil snapshot baru.")
+    refresh = kol_a.button("🔄 Refresh", width="stretch", help="Ambil posisi kapal terbaru.")
     if kol_b.button("🧹 Clear trail", width="stretch", help="Kosongkan jejak yang terkumpul di mode live."):
         st.session_state.pop("jejak_live", None)
 
     pelabuhan = pelabuhan_df()
     titik_kunci = titik_kunci_df()
     if sumber_pilihan.startswith("Live"):
-        if refresh or "snapshot_live" not in st.session_state:
-            terkini, sumber, pesan = ambil_live(durasi)
-        else:
-            terkini, sumber, pesan = st.session_state["snapshot_live"]
+        terkini, sumber, pesan = ambil_live(refresh)
         if sumber == "live":
             jejak = st.session_state.get("jejak_live", terkini)
             terkini = muat_data.posisi_terakhir(jejak, JENDELA_MENIT)
@@ -253,7 +234,7 @@ with st.sidebar:
 
     mode_belajar = st.toggle("🎓 Learning mode", value=False, help="Tampilkan penjelasan konsep di setiap bagian.")
     st.caption(
-        "Data: [aisstream.io](https://aisstream.io) · peta dasar Esri. Posisi kapal berasal dari penerima AIS "
+        "Data: [Open Waters AIS](https://openwaters.io/ais/) · peta dasar Esri. Posisi kapal berasal dari penerima AIS "
         "sukarelawan; kapal tanpa AIS (sebagian kapal perang, kapal kecil) tidak terlihat."
     )
 
@@ -288,8 +269,8 @@ st.markdown(
 
 info = muat_data.info_sampel(jejak)
 if sumber == "live":
-    st.success(f"🟢 {pesan} Peta menampilkan posisi terakhir {len(terkini)} kapal yang terdengar sejak "
-               f"{fmt_wib(info['mulai'])}; tekan Refresh untuk menambah.")
+    st.success(f"🟢 {pesan} Peta menampilkan posisi terakhir {len(terkini)} kapal (paling lama 3 jam), "
+               f"diambil {fmt_wib(info['selesai'])}; tekan Refresh untuk memperbarui.")
 elif sumber_pilihan.startswith("Live"):
     st.warning(f"🟠 {pesan}")
 else:
@@ -297,7 +278,7 @@ else:
         f"📼 Sampel offline: posisi terakhir {info['kapal']} kapal dari {info['snapshot']} snapshot per menit, "
         f"{fmt_wib(info['mulai'])} sampai {fmt_wib(info['selesai'])}."
     )
-st.caption("ℹ️ Penerima AIS darat aisstream.io di kawasan ini masih jarang, sehingga peta live terutama menangkap kapal di "
+st.caption("ℹ️ Penerima AIS darat Open Waters di kawasan ini masih jarang, sehingga peta live terutama menangkap kapal di "
            "sekitar Singapura dan Batam. Untuk lalu lintas seluruh selat, buka halaman **📈 Strait traffic** (AIS satelit).")
 
 ringkas = analisis.ringkasan(terkini_f)
@@ -319,18 +300,16 @@ if mode_belajar:
             data statis: nama, tipe kapal, tujuan, dan ukuran. Sinyalnya tidak terenkripsi, sehingga penerima
             murah di pantai dapat menangkapnya.
 
-            **aisstream.io** mengumpulkan sinyal dari ribuan penerima sukarelawan dan menyiarkannya ulang
-            lewat WebSocket. Tidak ada endpoint "ambil semua kapal sekarang": aplikasi ini **mendengarkan aliran
-            selama beberapa detik** (`src/ais.py`), menyimpan posisi terakhir setiap MMSI, lalu:
+            **Open Waters AIS** mengumpulkan sinyal dari penerima sukarelawan dan menyimpan posisi terakhir setiap
+            kapal. Browser meminta semua kapal di dalam kotak selat, lalu aplikasi:
 
-            1. menggabungkan posisi dengan data statis yang pernah diterima (`ke_dataframe`),
+            1. merapikan jawabannya menjadi satu baris per kapal (`ke_dataframe` di `src/ais.py`),
             2. menebak **negara bendera** dari tiga digit pertama MMSI (`src/mmsi.py`, standar ITU-R M.585),
             3. mengelompokkan **tipe kapal** dari kode AIS 0–99 (kargo 70–79, tanker 80–89, dan seterusnya),
             4. menandai **fase** dari kecepatan dan status navigasi (`src/analisis.py`).
 
-            Karena pesan statis hanya datang tiap 6 menit, pada pendengaran 20 detik sebagian kapal masih
-            "Tidak diketahui" tipenya. Tekan **Refresh** beberapa kali: data statis disimpan antar snapshot
-            sehingga peta makin lama makin lengkap. Tanpa kunci API, aplikasi memakai sampel offline.
+            Pesan statis hanya dikirim tiap 6 menit, jadi kapal yang baru terdengar bisa masih "Tidak diketahui"
+            tipenya. Kalau permintaan gagal, aplikasi memakai sampel offline.
             """
         )
 
@@ -762,10 +741,9 @@ if halaman == H_DATA:
     st.subheader("Sources & limitations")
     st.markdown(
         f"""
-        - **Posisi kapal**: [aisstream.io](https://aisstream.io), WebSocket `{ais.URL_STREAM}`, kotak batas lintang
+        - **Posisi kapal**: [Open Waters AIS](https://openwaters.io/ais/), `{ais.URL_API}`, kotak batas lintang
           {ais.BBOX_SELAT['lamin']} s.d. {ais.BBOX_SELAT['lamax']}, bujur {ais.BBOX_SELAT['lomin']} s.d. {ais.BBOX_SELAT['lomax']}.
-          Pesan yang dipakai: `PositionReport`, `StandardClassBPositionReport`, `ShipStaticData`. Kunci API gratis
-          (masuk dengan GitHub); data untuk penggunaan non-komersial.
+          Posisi yang lebih tua dari 3 jam tidak diambil. Tanpa kunci; gratis untuk penggunaan non-komersial.
         - **Negara bendera**: dari Maritime Identification Digits (3 digit pertama MMSI), standar ITU-R M.585 (`src/mmsi.py`).
           MID yang tidak ada dalam daftar menjadi "Tidak diketahui".
         - **Tipe kapal**: kode AIS 0–99 (ITU-R M.1371) yang diisi sendiri oleh operator kapal; bisa salah atau kosong.
@@ -778,7 +756,7 @@ if halaman == H_DATA:
           dan kapal yang sengaja mematikan pemancar ("dark ships").
         - **Disclaimer.** Seluruh data berasal dari sumber publik dan bersifat edukatif; bukan data operasional
           pelayaran dan tidak boleh dipakai untuk navigasi, pengawasan, atau keputusan keselamatan. Proyek ini
-          merupakan portofolio pribadi dan tidak berafiliasi dengan aisstream.io, otoritas pelabuhan, TNI AL, atau
+          merupakan portofolio pribadi dan tidak berafiliasi dengan Open Waters, otoritas pelabuhan, TNI AL, atau
           operator kapal mana pun.
         """
     )
@@ -1155,9 +1133,9 @@ if halaman == H_CARA:
           rankdir=LR; bgcolor="transparent"; node [shape=box, style="rounded,filled", fillcolor="#0f1c2e",
           fontcolor="#e8ecf4", color="#2ec4b6", fontname="Helvetica"]; edge [color="#9aa5b1"];
           A [label="Kapal memancarkan AIS\\n(VHF, tiap 2-10 detik)"];
-          B [label="Penerima sukarelawan\\naisstream.io"];
-          C [label="WebSocket, dengarkan 20 detik\\nsrc/ais.py"];
-          D [label="Posisi terakhir per MMSI\\n+ data statis (cache sesi)"];
+          B [label="Penerima sukarelawan\\nOpen Waters AIS"];
+          C [label="Browser meminta satu kotak\\nsrc/ais_browser.py"];
+          D [label="Posisi terakhir per MMSI\\n+ data statis\\nsrc/ais.py"];
           E [label="perkaya()\\nbendera · tipe · fase · pelabuhan terdekat\\nsrc/analisis.py"];
           F [label="Peta Folium\\nsrc/peta.py"];
           G [label="Grafik Plotly\\napp.py"];
@@ -1170,23 +1148,21 @@ if halaman == H_CARA:
         """
         | Langkah | File | Inti |
         |---|---|---|
-        | Dengarkan | `src/ais.py` | Buka WebSocket, kirim pesan langganan (kunci, kotak batas, jenis pesan), simpan posisi terakhir tiap MMSI selama N detik |
-        | Rapikan | `src/ais.py` | Buang nilai "tidak tersedia" AIS (SOG 102,3; COG 360; heading 511), bersihkan nama dari karakter `@`, gabung posisi dan data statis |
+        | Ambil | `src/ais_browser.py` | Browser pengunjung meminta semua kapal di kotak selat (GeoJSON) dan mengirimnya ke Python |
+        | Rapikan | `src/ais.py` | Buang nilai "tidak tersedia" AIS (SOG 102,3; COG 360; heading 511), bersihkan nama dari karakter `@`, satu baris per kapal |
         | Perkaya | `src/analisis.py` | Bendera dari MID, kategori dari kode tipe, fase dari SOG dan status navigasi, pelabuhan terdekat (haversine) |
         | Peta | `src/peta.py` | DivIcon SVG berputar sesuai COG/heading; HeatMap dari seluruh jejak; lapisan per kategori |
         | Hitung | `src/analisis.py` | Kapal unik per bendera/jenis, grid kepadatan, kapal dalam radius titik kunci dan pangkalan |
-        | Rekam sampel | `scripts/rekam_sampel.py` | Mendengarkan N menit, satu posisi per kapal per bucket 60 detik, simpan ke CSV |
+        | Rekam sampel | `scripts/rekam_sampel.py` | Mengambil snapshot tiap 60 detik selama N menit, simpan ke CSV |
 
-        **Mengapa mendengarkan, bukan meminta?** Berbeda dengan API pesawat (satu permintaan HTTP = satu snapshot),
-        AIS adalah siaran. aisstream.io meneruskan setiap pesan saat tiba, sehingga "snapshot" di sini berarti
-        *semua kapal yang sempat berbicara dalam N detik*. Kapal yang bergerak melapor tiap beberapa detik dan hampir
-        pasti tertangkap; kapal yang berlabuh melapor tiap 3 menit, jadi sebagian baru muncul setelah beberapa kali
-        Refresh. Itulah sebabnya slider **Listen duration** ada: 20 detik cukup untuk gambaran, 60 detik untuk hitungan
-        yang lebih lengkap.
+        **Dari siaran menjadi snapshot.** AIS adalah siaran: kapal yang bergerak melapor tiap beberapa detik, yang
+        berlabuh tiap 3 menit. Open Waters menyimpan laporan terakhir setiap kapal, sehingga satu permintaan HTTP
+        sudah cukup untuk mendapat semua kapal yang belakangan ini terdengar. Kolom `waktu_pesan` menunjukkan kapan
+        posisi itu dilaporkan.
 
-        **Batas aisstream.io.** Satu kunci API hanya boleh memegang satu koneksi pada satu waktu dan ditujukan untuk
-        penggunaan non-komersial. Aplikasi ini menutup koneksi segera setelah N detik, dan hasilnya disimpan di sesi
-        sehingga mengganti filter tidak membuka koneksi baru.
+        **Batas Open Waters AIS.** Tanpa kunci, satu kotak maksimal 100 derajat persegi dan satu alamat maksimal 20
+        permintaan per menit, untuk penggunaan non-komersial. Karena browser yang meminta, tiap pengunjung memakai
+        jatahnya sendiri, dan hasilnya disimpan di sesi sehingga mengganti filter tidak memicu permintaan baru.
         """
     )
     if mode_belajar:

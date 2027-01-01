@@ -125,25 +125,23 @@ Catatan: area labuh jangkar resmi Singapura memang berada di dekat sini, jadi da
 
 ---
 
-### Latihan 7 — Tes untuk `ke_dataframe` saat nama statis kosong ⭐⭐
+### Latihan 7 — Tes untuk nama kapal yang hanya berisi pengisi ⭐⭐
 
-`ais.ke_dataframe` mengutamakan nama dari pesan statis. Apa yang terjadi bila pesan statis ada tetapi `Name`-nya kosong
-(`"@@@@@@@@"`)? Tulis tes di `tests/test_ais.py` yang memastikan nama dari MetaData tetap dipakai.
+Nama AIS diisi `@` sampai 20 karakter. Apa yang terjadi bila kapal mengirim nama yang isinya hanya pengisi
+(`"@@@@@@@@"`)? Tulis tes di `tests/test_ais.py` yang memastikan namanya menjadi teks kosong, bukan deretan `@`.
 
 <details><summary>Petunjuk</summary>
-Pakai <code>pesan_statis(nama="@@@@@@@@")</code> dan <code>pesan_posisi(nama="DARI META")</code>, gabungkan lewat <code>ke_dataframe</code>, lalu periksa kolom <code>nama</code>.
+Pakai <code>fitur(name="@@@@@@@@")</code>, ubah lewat <code>ke_dataframe</code>, lalu periksa kolom <code>nama</code>.
 </details>
 
 <details><summary>Kunci</summary>
 
 ```python
-def test_nama_statis_kosong_pakai_meta():
-    _, p = ais.urai_pesan(pesan_posisi(nama="DARI META"))
-    _, s = ais.urai_pesan(pesan_statis(nama="@@@@@@@@"))
-    df = ais.ke_dataframe({p["mmsi"]: p}, {s["mmsi"]: s})
-    assert df.loc[0, "nama"] == "DARI META"
+def test_nama_hanya_pengisi_jadi_kosong():
+    df = ais.ke_dataframe([fitur(name="@@@@@@@@")])
+    assert df.loc[0, "nama"] == ""
 ```
-Tes ini lulus karena `_bersihkan_teks` mengubah `"@@@@@@@@"` menjadi `""`, dan `ke_dataframe` memakai nama MetaData bila nama statis kosong.
+Tes ini lulus karena `_bersihkan_teks` membuang `@` sebelum barisnya dibuat.
 </details>
 
 ---
@@ -187,7 +185,7 @@ sebelumnya **sedang bergerak** tetapi tidak muncul di snapshot berikutnya. Ini p
 "AIS gap" yang dipakai analis maritim, dengan semua keterbatasannya.
 
 <details><summary>Petunjuk</summary>
-<code>set(sebelum["mmsi"]) - set(sesudah["mmsi"])</code> memberi MMSI yang hilang; saring yang SOG-nya ≥ 5 pada snapshot sebelum. Pikirkan mengapa kapal berlabuh (melapor tiap 3 menit) harus dikecualikan: pada pendengaran 20 detik mereka wajar tidak terdengar.
+<code>set(sebelum["mmsi"]) - set(sesudah["mmsi"])</code> memberi MMSI yang hilang; saring yang SOG-nya ≥ 5 pada snapshot sebelum. Pikirkan mengapa kapal berlabuh harus dikecualikan: mereka melapor lebih jarang, dan hilang dari jawaban begitu laporannya lebih tua dari 3 jam.
 </details>
 
 <details><summary>Kunci</summary>

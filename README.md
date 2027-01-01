@@ -3,7 +3,7 @@
 [![tests](https://github.com/Avalon2222/strait-watch/actions/workflows/tests.yml/badge.svg)](https://github.com/Avalon2222/strait-watch/actions/workflows/tests.yml) [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE) [![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://strait-watch.streamlit.app)
 
 > **Seperempat perdagangan dunia lewat sini.** Peta live kapal di Selat Malaka dan Selat Singapura dari data AIS publik
-> (aisstream.io), ditambah hitungan transit harian sejak 2019 dari AIS satelit (IMF PortWatch) untuk Selat Malaka,
+> (Open Waters AIS), ditambah hitungan transit harian sejak 2019 dari AIS satelit (IMF PortWatch) untuk Selat Malaka,
 > Sunda, Lombok, Makassar, dan Ombai: jenis kapal, negara bendera, tren, hari-hari yang tidak biasa, dan siapa yang
 > sedang berada di titik tersempit selat atau di depan pangkalan TNI AL. Dibangun dengan Python, pandas, Streamlit,
 > Folium, dan Plotly.
@@ -12,13 +12,13 @@
 
 **A quarter of world trade sails through here.** A live map of ship traffic in the Strait of Malacca and the Singapore Strait from public AIS data, plus daily satellite-AIS transit counts since 2019 for Malacca and Indonesia's sea lanes (Sunda, Lombok, Makassar, Ombai). Who is passing, what they carry, and who is sitting at the chokepoints right now.
 
-- **Track** live vessels rotated to their heading and colored by type, streamed over WebSocket.
+- **Track** live vessels rotated to their heading and colored by type, no API key needed.
 - **Compare** daily transits across straits, with Hormuz, Suez, and Taiwan as benchmarks.
 - **Count** ships near the narrowest points and in front of Indonesian naval bases.
-- **Run anywhere**: an offline sample kicks in when there is no API key or the stream drops.
+- **Run anywhere**: an offline sample kicks in when the live source is unreachable.
 
-**Built with:** Python, pandas, websockets, Folium, Plotly, Streamlit  
-**Data:** aisstream.io (live AIS), IMF PortWatch (satellite AIS transits)  
+**Built with:** Python, pandas, Folium, Plotly, Streamlit  
+**Data:** Open Waters AIS (live AIS), IMF PortWatch (satellite AIS transits)  
 **Engineering:** pytest suite with CI on GitHub Actions and a weekly workflow that refreshes the PortWatch data
 
 *The rest of this README is in Indonesian.*
@@ -27,9 +27,9 @@
 
 ![Peta live](docs/screenshots/01_peta.png)
 
-> ℹ️ **Disclaimer.** Seluruh data berasal dari **sumber publik** (aisstream.io, standar ITU, Wikipedia) dan bersifat
+> ℹ️ **Disclaimer.** Seluruh data berasal dari **sumber publik** (Open Waters AIS, standar ITU, Wikipedia) dan bersifat
 > edukatif. Ini bukan data operasional pelayaran dan tidak boleh dipakai untuk navigasi, pengawasan, atau keputusan
-> keselamatan. Proyek ini merupakan portofolio pribadi, tidak berafiliasi dengan aisstream.io, otoritas pelabuhan,
+> keselamatan. Proyek ini merupakan portofolio pribadi, tidak berafiliasi dengan Open Waters, otoritas pelabuhan,
 > TNI AL, maupun operator kapal mana pun.
 
 ## Latar belakang
@@ -40,12 +40,12 @@ jalur pelayaran hanya selebar 2,8 km. Selat ini juga perairan yang dijaga tiga n
 Singapura) dan dilewati kapal perang dari banyak negara lain.
 
 Setiap kapal niaga wajib memancarkan **AIS** (Automatic Identification System): identitas, posisi, kecepatan, haluan,
-dan tujuan, lewat radio VHF yang tidak terenkripsi. Jaringan seperti aisstream.io mengumpulkan sinyal itu dari penerima
-sukarelawan dan membukanya gratis. Proyek ini mendengarkan aliran tersebut selama beberapa detik, lalu bertanya: kapal apa
+dan tujuan, lewat radio VHF yang tidak terenkripsi. Jaringan seperti Open Waters mengumpulkan sinyal itu dari penerima
+sukarelawan dan membukanya gratis. Proyek ini meminta posisi terakhir semua kapal di selat, lalu bertanya: kapal apa
 saja yang sedang berada di selat, bendera mana yang mendominasi, berapa tanker yang lewat, dan siapa yang ada di depan
 Belawan, Batam, atau Tanjung Pinang saat ini?
 
-Sekaligus, proyek ini menjadi latihan tiga hal: memakai **aliran WebSocket** (bukan API permintaan-jawaban), membaca
+Sekaligus, proyek ini menjadi latihan tiga hal: mengambil data **langsung dari browser** lewat komponen Streamlit, membaca
 **standar terbuka** (MMSI, kode tipe kapal, status navigasi) untuk memperkaya data mentah, dan membuat **peta interaktif**
 dengan ikon yang berputar mengikuti haluan.
 
@@ -69,23 +69,17 @@ Langkah yang sama juga tampil di aplikasi, di expander **🚀 Mulai dari sini** 
 | 👑 Who rules the strait | Grafik kapal unik per negara bendera dan per jenis, fase pelayaran, sebaran kecepatan, tujuan yang dilaporkan, dan komposisi kapal berbendera Indonesia |
 | ⚓ Chokepoints & bases | Jumlah kapal (dan tanker) dalam radius tertentu dari One Fathom Bank, Selat Phillip, pintu-pintu selat, pelabuhan, dan pangkalan TNI AL; daftar kapal militer/penegak hukum yang memancarkan AIS |
 | 📋 Data & sources | Tabel snapshot terkini, download CSV (snapshot atau seluruh jejak), daftar titik acuan, sumber dan keterbatasan |
-| 🧭 How it works | Diagram alur data dari kapal sampai peta, tabel per langkah, penjelasan mengapa AIS "didengarkan" bukan "diminta" |
+| 🧭 How it works | Diagram alur data dari kapal sampai peta, tabel per langkah, penjelasan bagaimana siaran AIS menjadi snapshot |
 | 🎓 Learning mode | Toggle di sidebar: setiap halaman menampilkan expander berisi konsep (AIS, MMSI, bendera kemudahan, DivIcon berputar, grid kepadatan, haversine) beserta potongan kode |
 
-Sidebar menyediakan pilihan sumber data (**Live** dengan cadangan otomatis ke sampel bila aliran gagal, atau
-**Offline sample**), lama mendengarkan (10–60 detik), tombol Refresh, serta filter jenis kapal, bendera, kapal berlabuh,
+Sidebar menyediakan pilihan sumber data (**Live** dengan cadangan otomatis ke sampel bila pengambilan gagal, atau
+**Offline sample**), tombol Refresh, serta filter jenis kapal, bendera, kapal berlabuh,
 dan kecepatan.
 
-Mode live memakai [aisstream.io](https://aisstream.io): gratis untuk penggunaan non-komersial, kunci API didapat
-dengan masuk memakai akun GitHub. Catatan jujur: penerima aisstream.io di kawasan ini masih jarang, sehingga peta live
-terutama menangkap kapal di sekitar Singapura. Karena itu halaman **Strait traffic** memakai AIS satelit dari IMF
-PortWatch untuk gambaran seluruh selat. Kunci dibaca dari variabel lingkungan `AISSTREAM_API_KEY`, dari
-`.streamlit/secrets.toml`, atau diketik langsung di sidebar:
-
-```toml
-[aisstream]
-api_key = "..."
-```
+Mode live memakai [Open Waters AIS](https://openwaters.io/ais/): gratis untuk penggunaan non-komersial dan tanpa kunci. Browser pengunjung
+yang mengambil datanya, jadi batas 20 permintaan per menit dihitung per pengunjung. Catatan jujur: penerimanya di kawasan
+ini masih jarang, sehingga peta live terutama menangkap kapal di sekitar Singapura dan Batam. Karena itu halaman
+**Strait traffic** memakai AIS satelit dari IMF PortWatch untuk gambaran seluruh selat.
 
 ![Transit harian](docs/screenshots/02_transit.png)
 ![Heatmap lalu lintas](docs/screenshots/03_heatmap.png)
@@ -104,23 +98,25 @@ streamlit run app.py
 ```
 
 Buka `http://localhost:8501`. Jalankan pengujian dengan `python -m pytest tests/ -v` (83 tes; otomatis jalan di
-GitHub Actions setiap push dan pull request). Tanpa kunci API, pilih **Offline sample** di sidebar; peta dasar tetap
+GitHub Actions setiap push dan pull request). Tanpa internet, pilih **Offline sample** di sidebar; peta dasar tetap
 memerlukan koneksi untuk mengunduh tile Esri.
 
 Untuk merekam sampel baru (misalnya pada jam sibuk siang hari):
 
 ```bash
-AISSTREAM_API_KEY=... python scripts/rekam_sampel.py --durasi 600 --interval 60
+python scripts/rekam_sampel.py --kontak https://contoh.id/kontak --durasi 600 --interval 60
 ```
+
+Open Waters mewajibkan program di luar browser menyebut cara menghubungi pembuatnya; isi `--kontak` dengan milik sendiri.
 
 ## Cara kerja (ringkas)
 
 ```mermaid
 flowchart LR
-    A[Kapal memancarkan AIS<br/>VHF, tiap 2-10 detik] --> B[Penerima sukarelawan<br/>aisstream.io]
-    B --> C[src/ais.py<br/>WebSocket, dengarkan N detik]
+    A[Kapal memancarkan AIS<br/>VHF, tiap 2-10 detik] --> B[Penerima sukarelawan<br/>Open Waters AIS]
+    B --> C[src/ais_browser.py<br/>browser meminta satu kotak]
     S[data/sample/posisi.csv<br/>sampel offline] --> D
-    C --> D[ke_dataframe<br/>posisi terakhir per MMSI + data statis]
+    C --> D[src/ais.py<br/>posisi terakhir per MMSI + data statis]
     D --> E[src/analisis.py<br/>bendera · tipe · fase · pelabuhan terdekat]
     E --> F[src/peta.py<br/>Folium: ikon berputar, HeatMap]
     E --> G[app.py<br/>KPI, grafik Plotly, tabel]
@@ -131,9 +127,9 @@ flowchart LR
 
 | Fungsi | Yang dilakukan |
 |---|---|
-| `ais.kumpulkan(api_key, durasi)` | Membuka WebSocket, mengirim pesan langganan (kunci, kotak batas, jenis pesan), menyimpan posisi terakhir tiap MMSI dan data statis selama N detik; kegagalan menjadi `AisError` |
-| `ais.urai_pesan(pesan)` | Satu pesan JSON menjadi baris posisi atau statis; membuang nilai "tidak tersedia" AIS (SOG 102,3; COG 360; heading 511) dan karakter `@` pada nama |
-| `ais.ke_dataframe(posisi, statis)` | Gabung posisi dan data statis menjadi satu baris per kapal |
+| `ais_browser.ambil(urls, nomor)` | Meminta browser pengunjung mengambil data; jawabannya tiba pada rerun berikutnya, dan hanya diminta ulang saat `nomor` berubah |
+| `ais.urai_fitur(fitur)` | Satu fitur GeoJSON menjadi baris kapal; membuang nilai "tidak tersedia" AIS (SOG 102,3; COG 360; heading 511) dan karakter `@` pada nama |
+| `ais.ke_dataframe(fitur)` | Seluruh jawaban menjadi satu baris per kapal, laporan terbaru yang dipakai |
 | `mmsi.negara_bendera(mmsi)` | Tiga digit pertama MMSI → negara (ITU-R M.585); stasiun pantai dan pelampung dikenali dari awalan khusus |
 | `mmsi.kategori_tipe(kode)` | Kode tipe 0–99 → kargo, tanker, penumpang, nelayan, tunda & servis, militer & penegak hukum, dan lain-lain |
 | `analisis.fase_pelayaran(sog, status)` | Berlabuh jangkar / tertambat / diam / lambat / berlayar dari SOG dan status navigasi |
@@ -177,8 +173,8 @@ Dari sampel live dan data transit PortWatch, beberapa hal yang menarik:
 3. **Jalur ALKI jauh lebih sepi, tetapi berbeda karakter.** Selat Makassar dan Lombok (ALKI II) didominasi kapal curah
    kering: batu bara dan bijih dari Kalimantan dan Australia, serta kapal besar yang terlalu dalam untuk Malaka.
    Selat Sunda (ALKI I) lebih campuran.
-4. **Bendera Indonesia hampir tidak terlihat di peta live**, tetapi itu cerita tentang penerima, bukan kapal: penerima
-   aisstream.io terkumpul di Singapura, sehingga yang tertangkap adalah kapal berbendera Singapura dan bendera kemudahan
+4. **Bendera Indonesia hampir tidak terlihat di peta live**, tetapi itu cerita tentang penerima, bukan kapal: penerimanya
+   terkumpul di Singapura, sehingga yang tertangkap adalah kapal berbendera Singapura dan bendera kemudahan
    (Kepulauan Marshall, Liberia, Panama) yang berlabuh di sana. Kapal domestik Indonesia di pantai Sumatera nyaris
    tidak tertangkap. Peta yang "kosong" ini justru argumen bagus untuk menambah penerima AIS di pantai timur Sumatera.
 5. **Data juga bisa menipu.** Angka transit Selat Malaka di PortWatch naik sekitar 30% dalam satu bulan pada November
@@ -191,14 +187,15 @@ Dari sampel live dan data transit PortWatch, beberapa hal yang menarik:
 strait-watch/
 ├── app.py                      # tampilan Streamlit (dibaca dari atas ke bawah)
 ├── src/
-│   ├── ais.py                  # klien WebSocket aisstream.io + parser pesan
+│   ├── ais.py                  # alamat permintaan Open Waters AIS + perapi jawaban
+│   ├── ais_browser.py          # jembatan ke komponen ambil_ais/ (browser yang mengambil data)
 │   ├── mmsi.py                 # MID → negara bendera, kode tipe → kategori, status navigasi
 │   ├── analisis.py             # haversine, fase, kapal unik, grid, kapal di sekitar titik
 │   ├── portwatch.py            # klien IMF PortWatch + tren, perbandingan, anomali
 │   ├── muat_data.py            # pelabuhan, titik kunci, sampel offline, live-dengan-cadangan
 │   └── peta.py                 # Folium: ikon berputar, heatmap, lapisan
 ├── scripts/
-│   ├── rekam_sampel.py         # rekam N menit aliran ke CSV
+│   ├── rekam_sampel.py         # rekam N menit posisi ke CSV
 │   └── perbarui_portwatch.py   # unduh ulang transit harian PortWatch
 ├── data/
 │   ├── pelabuhan.csv
@@ -216,7 +213,7 @@ strait-watch/
 
 ## Belajar dari proyek ini
 
-- [`docs/BELAJAR.md`](docs/BELAJAR.md): dari apa itu AIS dan MMSI, cara mendengarkan WebSocket dengan batas waktu,
+- [`docs/BELAJAR.md`](docs/BELAJAR.md): dari apa itu AIS dan MMSI, cara mengambil data langsung dari browser pengunjung,
   menebak bendera dan jenis kapal dari standar ITU, sampai heatmap dan ikon berputar.
 - [`docs/LATIHAN.md`](docs/LATIHAN.md): 11 latihan dari menambah pelabuhan di CSV sampai membuat filter koridor,
   deteksi kapal "diam di tengah jalur", dan tes baru, lengkap dengan petunjuk dan kunci.
@@ -430,7 +427,7 @@ Versi BibTeX, kutipan untuk setiap sumber data, dan tombol unduh `.bib` ada di a
 
 Yang paling penting tetap sumber aslinya. Sebutkan juga:
 
-- [aisstream.io WebSocket API](https://aisstream.io/documentation), aisstream.io
+- [Open Waters AIS API](https://openwaters.io/api/ais/), Open Water Software
 - [IMF PortWatch: Daily Chokepoints Data](https://portwatch.imf.org/), International Monetary Fund
 - [ITU-R M.585: Assignment and use of identities in the maritime mobile service](https://www.itu.int/rec/R-REC-M.585), International Telecommunication Union
 - [Wikipedia bahasa Indonesia dan Inggris (koordinat dan daftar lokasi)](https://www.wikipedia.org/), Wikimedia Foundation. Lisensi: CC BY-SA 4.0
@@ -457,6 +454,6 @@ python -m src.angka_singkat 1234567
 
 ## Lisensi
 
-Kode berlisensi MIT. Data posisi kapal dari [aisstream.io](https://aisstream.io) tunduk pada ketentuan layanannya
+Kode berlisensi MIT. Data posisi kapal dari [Open Waters AIS](https://openwaters.io/ais/) tunduk pada ketentuan layanannya
 (penggunaan non-komersial). Data transit dari [IMF PortWatch](https://portwatch.imf.org) (IMF dan University of Oxford),
 dikutip sesuai atribusinya. Tabel MID dan kode AIS dari rekomendasi ITU yang bersifat publik. Peta dasar oleh Esri.

@@ -262,7 +262,7 @@ def panjang_jejak_km(jejak: pd.DataFrame, teratas: int = 10) -> pd.DataFrame:
 
 
 def di_dalam_kotak(df: pd.DataFrame, bbox: dict = BBOX_SELAT) -> pd.DataFrame:
-    """Buang posisi di luar kotak pantau (aisstream kadang meloloskan pesan di tepi)."""
+    """Buang posisi di luar kotak pantau (API bisa meloloskan kapal di tepi)."""
     if df.empty:
         return df
     return df[df["lat"].between(bbox["lamin"], bbox["lamax"]) & df["lon"].between(bbox["lomin"], bbox["lomax"])]

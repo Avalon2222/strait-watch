@@ -11,10 +11,10 @@ license: MIT
 date-released: "2026-11-02"
 references:
   - type: data
-    title: "aisstream.io WebSocket API"
+    title: "Open Waters AIS API"
     authors:
-      - name: "aisstream.io"
-    url: "https://aisstream.io/documentation"
+      - name: "Open Water Software"
+    url: "https://openwaters.io/api/ais/"
   - type: data
     title: "IMF PortWatch: Daily Chokepoints Data"
     authors:

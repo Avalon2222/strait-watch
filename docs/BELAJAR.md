@@ -1,6 +1,6 @@
 # 📚 Belajar dari Strait Watch
 
-Panduan ini membaca proyek dari bawah ke atas: dari sinyal radio di kapal, aliran WebSocket, standar yang membuat angka
+Panduan ini membaca proyek dari bawah ke atas: dari sinyal radio di kapal, permintaan dari browser, standar yang membuat angka
 mentah bermakna, sampai peta dan grafik. Setiap bagian menunjuk file dan fungsi yang bisa langsung dibuka.
 Tidak perlu latar belakang pelayaran; yang diperlukan hanya Python dasar dan pandas.
 
@@ -16,50 +16,47 @@ menyiarkan dua jenis pesan:
 | Data statis (pesan 5) | nama, callsign, nomor IMO, tipe kapal, tujuan, dimensi, sarat | tiap 6 menit |
 
 Tujuannya keselamatan: kapal lain dan otoritas pantai tahu siapa yang ada di sekitar. Karena sinyalnya tidak terenkripsi,
-penerima murah di pantai bisa menangkapnya, dan jaringan seperti **aisstream.io** mengumpulkan sinyal dari ribuan
-penerima sukarelawan lalu menyiarkannya ulang lewat internet.
+penerima murah di pantai bisa menangkapnya, dan jaringan seperti **Open Waters AIS** mengumpulkan sinyal dari
+penerima sukarelawan lalu membuka posisi terakhirnya lewat internet.
 
 Dua konsekuensi yang menentukan bentuk aplikasi ini:
 
-1. **Tidak ada "snapshot"**: aliran hanya meneruskan pesan saat tiba. Untuk mendapat "semua kapal sekarang", kita
-   harus mendengarkan beberapa detik dan menyimpan pesan terakhir setiap kapal.
-2. **Dua jenis pesan datang terpisah**: posisi hampir selalu tertangkap dalam 20 detik, data statis belum tentu.
-   Karena itu "tipe kapal" sering kosong pada awalnya dan perlu digabung dengan data yang pernah diterima sebelumnya.
+1. **AIS adalah siaran, bukan basis data.** Kapal yang bergerak melapor tiap beberapa detik, yang berlabuh tiap 3 menit.
+   "Semua kapal sekarang" sebenarnya berarti "laporan terakhir setiap kapal", dan umurnya berbeda-beda. Karena itu kolom
+   `waktu_pesan` disimpan terpisah dari `waktu_snapshot`.
+2. **Dua jenis pesan datang terpisah**: posisi sering, data statis (nama, tipe, tujuan) hanya tiap 6 menit. Open Waters
+   sudah menggabungkannya, tetapi kapal yang baru terdengar tetap bisa belum punya tipe.
 
-## 2. Mendengarkan WebSocket dengan batas waktu (`src/ais.py`)
+## 2. Mengambil data dari browser pengunjung (`src/ais_browser.py`)
 
-Berbeda dengan `requests.get(url)` yang selesai setelah satu jawaban, WebSocket adalah sambungan dua arah yang tetap
-terbuka. Alurnya:
+Cara paling biasa adalah `requests.get(url)` di server. Masalahnya, Open Waters membatasi 20 permintaan per menit **per
+alamat**, dan di Streamlit Cloud semua pengunjung memakai alamat server yang sama. Jadi yang mengambil data adalah
+browser masing-masing, lewat komponen Streamlit kecil tanpa tampilan (`src/ambil_ais/index.html`):
 
 ```python
-from websockets.sync.client import connect
+_komponen = components.declare_component("ambil_ais", path=...)
+jawaban = _komponen(urls=[ais.url_area()], nomor=nomor, default=None)
+```
 
-with connect("wss://stream.aisstream.io/v0/stream", compression="deflate", open_timeout=15) as ws:
-    ws.send(json.dumps({"APIKey": kunci, "BoundingBoxes": [[[-1.5, 95.0], [7.5, 105.5]]],
-                        "FilterMessageTypes": ["PositionReport", "StandardClassBPositionReport", "ShipStaticData"]}))
-    batas = time.monotonic() + durasi
-    while time.monotonic() < batas:
-        pesan = json.loads(ws.recv(timeout=5))
-        ...
+```js
+const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
+kirim("streamlit:setComponentValue", { dataType: "json", value: { nomor, fitur, galat } });
 ```
 
 Hal yang perlu dicermati:
 
-- **Pesan pertama adalah langganan**: kunci API, kotak batas (pasangan `[lat, lon]` sudut barat daya dan timur laut),
-  dan jenis pesan yang diinginkan. Tanpa filter jenis, server mengirim semua 27 tipe pesan AIS.
-- **`compression="deflate"`** diwajibkan server agar seluruh pesan terkirim; tanpa itu sebagian pesan dibuang.
-- **Batas waktu dua lapis**: `open_timeout` untuk sambungan awal, `ws.recv(timeout=5)` agar loop tidak menggantung bila
-  aliran sepi, dan `time.monotonic()` untuk total durasi. `monotonic` dipakai karena tidak terpengaruh perubahan jam
-  sistem.
-- **Posisi disimpan per MMSI** dalam `dict`: pesan baru menimpa pesan lama, sehingga di akhir hanya ada posisi terakhir
-  setiap kapal. Ini cara paling sederhana membuat "snapshot" dari aliran.
+- **Jawabannya tiba belakangan.** Pada eksekusi pertama komponen mengembalikan `None`, jadi aplikasi menampilkan sampel
+  offline dulu. Begitu browser mengirim hasilnya, Streamlit menjalankan ulang `app.py` dan peta live muncul.
+- **`nomor` mencegah permintaan berulang.** Streamlit merender ulang komponen setiap filter berubah. Browser hanya
+  mengambil data kalau `nomor` berubah, dan itu hanya terjadi saat tombol Refresh ditekan.
+- **Urutan kotak**: lintang dulu (selatan, barat, utara, timur). Tertukar dengan bujur, API menolaknya.
+- **`max_age=3h`**: tanpa batas ini, kapal yang diam ikut dikirim walau terakhir terdengar seminggu lalu.
 - **Kesalahan dibungkus** menjadi `AisError` agar `app.py` cukup menangkap satu jenis kesalahan dan jatuh ke sampel.
 
-Dalam pengujian (`tests/test_ais.py`), fungsi `kumpulkan` diuji dengan mengarahkan URL ke port yang pasti ditolak
-(`ws://127.0.0.1:9`) dan memastikan hasilnya `AisError`, bukan traceback mentah. Parser `urai_pesan` diuji dengan
-pesan JSON buatan yang meniru format aisstream, sehingga tes tidak memerlukan internet atau kunci API.
+Perapi `urai_fitur` diuji dengan fitur buatan yang meniru jawaban API (`tests/test_ais.py`), sehingga tes tidak
+memerlukan internet.
 
-## 3. Membaca pesan AIS: nilai "tidak tersedia" bukan nol (`ais.urai_pesan`)
+## 3. Membaca pesan AIS: nilai "tidak tersedia" bukan nol (`ais.urai_fitur`)
 
 Standar AIS memakai angka khusus untuk "tidak tersedia", dan angka itu terlihat seperti data sungguhan:
 
@@ -70,7 +67,7 @@ Standar AIS memakai angka khusus untuk "tidak tersedia", dan angka itu terlihat 
 | Heading | 511 | rotasi SVG 511° = 151° yang menyesatkan |
 | Lintang / bujur | 91 / 181 | titik di luar peta |
 
-`urai_pesan` mengubah semuanya menjadi `None`, sehingga pandas menyimpannya sebagai `NaN` dan fungsi berikutnya cukup
+`urai_fitur` mengubah semuanya menjadi `None`, sehingga pandas menyimpannya sebagai `NaN` dan fungsi berikutnya cukup
 memeriksa `pd.isna`. Nama kapal dan tujuan di AIS diisi dengan karakter `@` sampai 20 karakter (`"MAERSK@@@@@@"`), jadi
 dibersihkan dengan `.replace("@", "").strip()`.
 
@@ -175,43 +172,35 @@ latihan di `docs/LATIHAN.md` menyarankan `FastMarkerCluster` atau memfilter kapa
 
 ## 10. Menyusun aplikasi Streamlit (`app.py`)
 
-Streamlit menjalankan ulang seluruh skrip setiap kali ada interaksi. Dua konsekuensi untuk aplikasi yang "mendengarkan"
-20 detik:
-
-- **Jangan mendengarkan ulang saat filter berubah.** Snapshot live disimpan di `st.session_state["snapshot_live"]`; aliran
-  hanya dibuka saat pertama kali atau saat tombol Refresh ditekan. `st.cache_data` sengaja tidak dipakai di sini karena
-  hasil pendengaran bergantung pada data statis yang terkumpul di sesi (sebuah `dict` yang berubah), bukan pada argumen
-  fungsi.
-- **Data statis dikumpulkan lintas snapshot** di `st.session_state["cache_statis"]`, sehingga setiap Refresh membuat
-  tipe dan tujuan kapal makin lengkap.
+Streamlit menjalankan ulang seluruh skrip setiap kali ada interaksi. Karena itu data live **tidak diambil ulang saat
+filter berubah**: snapshot disimpan di `st.session_state["snapshot_live"]`, dan browser hanya meminta data saat pertama
+kali atau saat tombol Refresh ditekan. `st.cache_data` sengaja tidak dipakai di sini karena datanya datang dari browser
+tiap pengunjung, bukan dari sebuah fungsi.
 
 Navigasi memakai `st.segmented_control`, bukan `st.tabs`: tab yang tersembunyi berukuran 0 piksel membuat Leaflet
 (terutama HeatMap) gagal menggambar peta kedua. Dengan segmented control hanya satu halaman yang dirender.
 
-Kunci API dibaca berurutan dari `st.secrets["aisstream"]["api_key"]` (Streamlit Cloud), variabel lingkungan
-`AISSTREAM_API_KEY`, atau kotak teks di sidebar. Tanpa kunci, aplikasi memakai sampel offline dan menjelaskannya lewat
+Mode live tidak memerlukan kunci. Kalau pengambilan gagal, aplikasi memakai sampel offline dan menjelaskannya lewat
 pesan oranye, bukan error.
 
 ## 11. Merekam sampel offline (`scripts/rekam_sampel.py`)
 
-Agar aplikasi bisa dicoba tanpa kunci (dan agar heatmap punya jejak), skrip ini mendengarkan aliran selama N menit dan
-menyimpan **satu posisi per kapal per bucket 60 detik**:
+Agar aplikasi bisa dicoba tanpa internet (dan agar heatmap punya jejak), skrip ini mengambil satu snapshot tiap 60 detik
+selama N menit dan menyimpannya ke CSV:
 
 ```python
-bucket = int((time.time() - mulai) // interval)
-posisi[(mmsi, bucket)] = baris
+for i in range(durasi // interval):
+    df = ais.ke_dataframe(ambil(kontak), datetime.now(timezone.utc))
 ```
 
-Kunci `(mmsi, bucket)` membuat pesan dalam satu menit saling menimpa, sehingga 10 menit aliran Selat Malaka (ratusan ribu
-pesan) menyusut menjadi puluhan ribu baris yang muat di repositori. Data statis disimpan terpisah karena berlaku untuk
-seluruh rekaman, bukan per snapshot.
+Skrip berjalan di luar browser, jadi Open Waters mewajibkan User-Agent yang memuat cara menghubungi pembuatnya; itulah
+gunanya `--kontak`. Data statis disimpan terpisah karena berlaku untuk seluruh rekaman, bukan per snapshot.
 
 ## 12. Sumber kedua: AIS satelit dari IMF PortWatch (`src/portwatch.py`)
 
-Setelah beberapa kali mendengarkan aliran, terlihat masalahnya: penerima aisstream.io di Selat Malaka sangat sedikit,
-sehingga yang tertangkap hanya kapal di sekitar Singapura. Ini pelajaran penting dalam proyek data: **periksa cakupan
-sumber sebelum menarik kesimpulan**. Cara memeriksanya sederhana: dengarkan seluruh dunia selama 15 detik, lalu hitung
-berapa persen pesan yang berasal dari kotak selat.
+Setelah beberapa kali melihat peta live, terlihat masalahnya: penerima sukarelawan di Selat Malaka sangat sedikit,
+sehingga yang tertangkap hanya kapal di sekitar Singapura dan Batam. Ini pelajaran penting dalam proyek data: **periksa
+cakupan sumber sebelum menarik kesimpulan**.
 
 Solusinya bukan mengganti sumber, melainkan menambah sumber yang melengkapi. IMF PortWatch menghitung **transit
 harian** dari AIS satelit sejak 2019 dan membukanya lewat ArcGIS REST API. Dua hal teknis yang menarik:
@@ -244,9 +233,9 @@ Beberapa hal yang perlu diingat saat menafsirkan peta:
 
 ## Bacaan lanjutan
 
-- aisstream.io, dokumentasi API: https://aisstream.io/documentation
+- Open Waters AIS, dokumentasi API: https://openwaters.io/api/ais/
 - IMF PortWatch, metodologi chokepoint: https://portwatch.imf.org
 - ITU-R M.1371 (format pesan AIS) dan ITU-R M.585 (MID): https://www.itu.int/rec/R-REC-M.1371 dan https://www.itu.int/rec/R-REC-M.585
-- Dokumentasi `websockets` (klien sinkron): https://websockets.readthedocs.io
+- Komponen Streamlit: https://docs.streamlit.io/develop/concepts/custom-components
 - Folium DivIcon dan HeatMap: https://python-visualization.github.io/folium/
 - Streamlit session state: https://docs.streamlit.io/develop/concepts/architecture/session-state
