@@ -179,6 +179,24 @@ def tabel_silang_halaman(at):
     return isi
 
 
+def halaman_cetak_halaman(at):
+    """Baca isi 🖨️ Halaman cetak (kalau ada di halaman ini): keadaan awal, lalu saat tidak ada kolom yang dipilih."""
+    from src import halaman_cetak
+    blok = [e for e in at.expander if e.label == halaman_cetak.JUDUL]
+    if not blok:
+        return None
+    kolom = at.multiselect(key="cetak_kolom").value
+    isi = {"caption": [c.value for c in blok[0].caption], "opsi": list(at.selectbox(key="cetak_berkas").options),
+           "berkas": at.selectbox(key="cetak_berkas").value, "kolom": kolom,
+           "unduh": [b.label for b in blok[0].download_button]}
+    at.multiselect(key="cetak_kolom").set_value([]).run()
+    blok = next(e for e in at.expander if e.label == halaman_cetak.JUDUL)
+    isi["kosong"] = {"error": [e.value for e in at.exception], "info": [i.value for i in blok.info],
+                     "unduh": len(blok.download_button)}
+    at.multiselect(key="cetak_kolom").set_value(kolom).run()
+    return isi
+
+
 @pytest.fixture(scope="module")
 def per_halaman():
     """Jalankan app sekali, lalu buka setiap halaman lewat kontrol navigasi."""
@@ -212,6 +230,7 @@ def per_halaman():
             "penyaring": penyaring_halaman(at),
             "paket": paket_data_halaman(at),
             "excel": ekspor_excel_halaman(at),
+            "cetak": halaman_cetak_halaman(at),
             "silang": tabel_silang_halaman(at),
         }
     return hasil
@@ -474,3 +493,19 @@ def test_tren_per_periode_bawaan_lalu_satu_selat(per_halaman):
     malaka = tren_periode.susun(tren_periode.pilih_kelompok(df, "selat", "Selat Malaka"), waktu, None, ukuran, angka)
     assert not isi["malaka"]["error"]
     assert isi["malaka"]["caption"][1] == tren_periode.teks_ringkasan(malaka), "ringkasan mengikuti selat terpilih"
+
+
+def test_halaman_cetak_bawaan_lalu_tanpa_kolom(per_halaman):
+    from src import ekspor_excel, halaman_cetak
+    berisi = [isi["cetak"] for isi in per_halaman.values() if isi["cetak"]]
+    assert len(berisi) == 1, "halaman cetak ada di tepat satu halaman"
+    isi = berisi[0]
+    tabel = ekspor_excel.muat_tabel_semua()
+    assert isi["opsi"] == list(tabel) and isi["berkas"] == halaman_cetak.BERKAS_CONTOH
+    df = tabel[isi["berkas"]]
+    assert isi["kolom"] == halaman_cetak.kolom_bawaan(df)
+    cetak = halaman_cetak.siapkan(df, isi["kolom"])
+    assert isi["caption"] == [halaman_cetak.PENGANTAR, halaman_cetak.teks_ringkasan(df, cetak)]
+    assert isi["unduh"] == ["⬇️ Unduh halaman cetak (.html)"]
+    assert not isi["kosong"]["error"] and isi["kosong"]["unduh"] == 0
+    assert "minimal satu kolom" in isi["kosong"]["info"][0]
