@@ -1,8 +1,13 @@
-"""Tes perekam sampel offline (scripts/rekam_sampel.py), tanpa koneksi ke aisstream.io."""
+"""Tes perekam sampel offline (scripts/rekam_sampel.py), tanpa koneksi internet."""
 
 import importlib.util
 from datetime import datetime, timezone
 from pathlib import Path
+
+import pytest
+
+from src import muat_data
+from tests.test_ais import fitur
 
 PATH = Path(__file__).resolve().parents[1] / "scripts" / "rekam_sampel.py"
 spec = importlib.util.spec_from_file_location("rekam_sampel", PATH)
@@ -31,34 +36,36 @@ def test_rapikan_posisi_rekaman_kosong_tetap_berkolom():
     assert {"mmsi", "lat", "lon", "waktu_snapshot"} <= set(df.columns)
 
 
-def test_rekam_dengan_websocket_tiruan(tmp_path, monkeypatch):
-    import json
+def test_rekam_dengan_jawaban_tiruan(tmp_path, monkeypatch):
+    jawaban = [[fitur(lat=1.2), fitur(mmsi=533000001, lat=-6.1, lon=106.8)], OSError("putus"), [fitur(lat=1.3)]]
+    jeda = []
 
-    import websockets.sync.client as klien
+    def palsu(kontak):
+        assert kontak == "kontak-uji"
+        isi = jawaban.pop(0)
+        if isinstance(isi, Exception):
+            raise isi
+        return isi
 
-    from test_ais import pesan_posisi, pesan_statis
-
-    antrean = [pesan_statis(), pesan_posisi(lat=1.2, lon=103.9), pesan_posisi(mmsi=533000001, lat=-6.1, lon=106.8)]
-    terkirim = []
-
-    class WsPalsu:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *a):
-            return False
-
-        def send(self, teks):
-            terkirim.append(json.loads(teks))
-
-        def recv(self, timeout):
-            if antrean:
-                return json.dumps(antrean.pop(0))
-            raise TimeoutError
-
-    monkeypatch.setattr(klien, "connect", lambda *a, **k: WsPalsu())
-    df_pos, df_stat = rs.rekam("kunci-uji", durasi=0.3, interval=60, keluaran=tmp_path)
-    assert terkirim and terkirim[0]["APIKey"] == "kunci-uji"
-    assert df_pos["mmsi"].tolist() == ["525019001"]       # kapal di Jakarta tersaring keluar
-    assert df_stat["mmsi"].tolist() == ["525019001"]
+    monkeypatch.setattr(rs, "ambil", palsu)
+    monkeypatch.setattr(rs.time, "sleep", jeda.append)
+    df_pos, df_stat = rs.rekam("kontak-uji", 180, 60, tmp_path)
+    assert jeda == [60, 60]
+    assert sorted(df_pos["lat"]) == [1.2, 1.3]          # Jakarta di luar kotak, snapshot kedua gagal
+    assert set(df_stat["mmsi"]) == {"525019001", "533000001"}
     assert (tmp_path / "posisi.csv").exists() and (tmp_path / "kapal_statis.csv").exists()
+
+
+def test_rekam_gagal_total_tidak_menimpa_sampel(tmp_path, monkeypatch):
+    (tmp_path / "posisi.csv").write_text("lama")
+    monkeypatch.setattr(rs, "ambil", lambda kontak: [])
+    with pytest.raises(SystemExit):
+        rs.rekam("kontak-uji", 1, 60, tmp_path)
+    assert (tmp_path / "posisi.csv").read_text() == "lama"
+
+
+def test_rekaman_bisa_dibaca_sebagai_sampel(tmp_path, monkeypatch):
+    monkeypatch.setattr(rs, "ambil", lambda kontak: [fitur()])
+    rs.rekam("kontak-uji", 1, 60, tmp_path)
+    df = muat_data.muat_sampel(tmp_path / "posisi.csv", tmp_path / "kapal_statis.csv")
+    assert list(df["nama"]) == ["KM SINABUNG"] and df.loc[0, "tipe_kode"] == 60

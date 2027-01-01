@@ -64,10 +64,10 @@ PROYEK = Proyek(
 
 SUMBER: tuple[Sumber, ...] = (
     Sumber(
-        "aisstream",
-        "aisstream.io WebSocket API",
-        "aisstream.io",
-        "https://aisstream.io/documentation",
+        "openwaters",
+        "Open Waters AIS API",
+        "Open Water Software",
+        "https://openwaters.io/api/ais/",
         jenis="API data",
     ),
     Sumber(

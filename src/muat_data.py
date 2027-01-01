@@ -1,7 +1,7 @@
-"""Memuat data: pelabuhan dan titik kunci (CSV statis), sampel offline, atau aliran live aisstream.io.
+"""Memuat data: pelabuhan dan titik kunci (CSV statis), sampel offline, atau posisi live Open Waters AIS.
 
-Prinsip: aplikasi tidak boleh gagal hanya karena tidak ada kunci API, internet mati, atau server
-menolak. Setiap pemanggilan live mempunyai cadangan sampel offline.
+Prinsip: aplikasi tidak boleh gagal hanya karena internet mati atau server menolak. Setiap
+pemanggilan live mempunyai cadangan sampel offline.
 """
 
 from __future__ import annotations
@@ -112,26 +112,18 @@ def posisi_terakhir(df: pd.DataFrame, menit: float | None = None) -> pd.DataFram
     return d.drop_duplicates("mmsi", keep="last").reset_index(drop=True)
 
 
-def muat_live(api_key: str, durasi: int = ais.DURASI_DEFAULT, cache_statis: dict | None = None) -> tuple[pd.DataFrame, int]:
-    """Satu snapshot live: dengarkan aliran selama ``durasi`` detik lalu rapikan ke DataFrame."""
-    posisi, statis, jumlah = ais.kumpulkan(api_key, durasi=durasi, cache_statis=cache_statis)
-    df = ais.ke_dataframe(posisi, statis, datetime.now(timezone.utc))
-    return analisis.di_dalam_kotak(df).reset_index(drop=True), jumlah
-
-
-def muat_live_atau_sampel(api_key: str | None, durasi: int = ais.DURASI_DEFAULT,
-                          cache_statis: dict | None = None) -> tuple[pd.DataFrame, str, str]:
-    """Mencoba live bila ada kunci; jika tidak ada atau gagal, memakai snapshot terakhir sampel.
+def muat_live_atau_sampel(jawaban: dict) -> tuple[pd.DataFrame, str, str]:
+    """Jawaban browser (``src/ais_browser.py``) menjadi satu snapshot; kalau gagal, snapshot terakhir sampel.
 
     Mengembalikan (DataFrame satu snapshot, sumber, pesan), ``sumber`` = "live" atau "sampel".
     """
-    if not api_key:
-        return snapshot_terakhir(muat_sampel()), "sampel", "Kunci API aisstream.io belum diisi, menampilkan sampel offline."
     try:
-        df, jumlah = muat_live(api_key, durasi, cache_statis)
+        if jawaban.get("galat"):
+            raise ais.AisError(f"Tidak bisa mengambil data {ais.NAMA_SUMBER} ({jawaban['galat'][0]}).")
+        df = analisis.di_dalam_kotak(ais.ke_dataframe(jawaban.get("fitur") or [], datetime.now(timezone.utc)))
         if df.empty:
             raise ais.AisError("Terhubung, tetapi tidak ada posisi kapal dalam kotak pantau.")
-        return df, "live", f"Data live aisstream.io: {ribuan(jumlah)} pesan AIS dalam {durasi} detik."
+        return df.reset_index(drop=True), "live", f"Data live {ais.NAMA_SUMBER}: {ribuan(len(df))} kapal di kotak pantau."
     except ais.AisError as exc:
         return snapshot_terakhir(muat_sampel()), "sampel", f"{exc} Menampilkan sampel offline."
 

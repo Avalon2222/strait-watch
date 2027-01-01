@@ -1,18 +1,19 @@
 # Sumber dan keterbatasan data
 
-## 1. Posisi kapal live: aisstream.io
+## 1. Posisi kapal live: Open Waters AIS
 
 | Hal | Keterangan |
 |---|---|
-| Sumber | [aisstream.io](https://aisstream.io), WebSocket `wss://stream.aisstream.io/v0/stream` |
-| Dokumentasi | https://aisstream.io/documentation |
+| Sumber | [Open Waters AIS](https://openwaters.io/ais/), `https://ais.openwaters.io/v1/vessels` (GeoJSON) |
+| Dokumentasi | https://openwaters.io/api/ais/ |
 | Kotak batas | lintang -1,5° s.d. 7,5°; bujur 95,0° s.d. 105,5° (Sabang sampai pintu timur Selat Singapura) |
-| Pesan yang dipakai | `PositionReport` (kelas A), `StandardClassBPositionReport` (kelas B), `ShipStaticData` (nama, tipe, tujuan, dimensi) |
-| Akses | kunci API gratis (masuk dengan akun GitHub); satu kunci = satu koneksi pada satu waktu; penggunaan non-komersial |
-| Cara ambil | tidak ada endpoint snapshot; aplikasi mendengarkan aliran selama 10–60 detik dan menyimpan posisi terakhir tiap MMSI (`src/ais.py`) |
-| Kompresi | server mensyaratkan `permessage-deflate` agar seluruh pesan terkirim |
+| Akses | tanpa kunci; maksimal 100 derajat persegi per permintaan dan 20 permintaan per menit per alamat; penggunaan non-komersial, kredit wajib tampil |
+| Cara ambil | browser pengunjung (`src/ambil_ais/`, `src/ais_browser.py`), dirapikan di `src/ais.py` |
+| Umur posisi | paling lama 3 jam (`max_age=3h`); kapal yang melaju paling lama 30 menit |
 
-Nilai "tidak tersedia" menurut standar AIS dibuang di `urai_pesan`: SOG 102,3 knot, COG 360°, heading 511, lintang 91,
+Sampai akhir 2026 sumbernya aisstream.io, yang tutup permanen 31 Desember 2026. Sampel offline direkam dari sumber lama itu.
+
+Nilai "tidak tersedia" menurut standar AIS dibuang di `urai_fitur`: SOG 102,3 knot, COG 360°, heading 511, lintang 91,
 bujur 181. Nama dan tujuan dibersihkan dari karakter pengisi `@` dan spasi.
 
 **Keterbatasan penting**
@@ -24,9 +25,8 @@ bujur 181. Nama dan tujuan dibersihkan dari karakter pengisi `@` dan spasi.
   (SOLAS). Kapal kecil, sebagian kapal ikan, dan kapal perang umumnya tidak terlihat. Kapal yang mematikan AIS
   ("dark ships") tidak terdeteksi.
 - **Tipe kapal dan tujuan diisi manual oleh operator kapal**, sehingga bisa salah, kosong, atau ejaannya beragam.
-- **Data statis datang hanya tiap 6 menit.** Pada pendengaran 20 detik, sebagian kapal belum punya tipe/tujuan dan
-  diberi label "Tidak diketahui". Aplikasi menyimpan data statis antar snapshot dalam satu sesi.
-- **Kapal berlabuh melapor tiap 3 menit**, sehingga pada pendengaran singkat sebagian kapal berlabuh belum tampil.
+- **Data statis datang hanya tiap 6 menit.** Kapal yang baru terdengar bisa belum punya tipe/tujuan dan diberi label
+  "Tidak diketahui".
 
 ## 1b. Transit harian: IMF PortWatch
 
