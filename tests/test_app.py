@@ -179,6 +179,22 @@ def tabel_silang_halaman(at):
     return isi
 
 
+def gabung_berkas_halaman(at):
+    """Baca isi 🧩 Gabung dua berkas (kalau ada di halaman ini): keadaan awal, lalu hanya baris yang cocok."""
+    from src import gabung_berkas
+    blok = [e for e in at.expander if e.label == gabung_berkas.JUDUL]
+    if not blok:
+        return None
+    isi = {"caption": [c.value for c in blok[0].caption], "opsi": list(at.selectbox(key="gabung_utama").options),
+           "pelengkap": at.selectbox(key="gabung_pelengkap").value,
+           "kunci": list(at.selectbox(key="gabung_kunci").options), "unduh": [b.label for b in blok[0].download_button]}
+    at.radio(key="gabung_cara").set_value(gabung_berkas.IRISAN).run()
+    blok = next(e for e in at.expander if e.label == gabung_berkas.JUDUL)
+    isi["irisan"] = {"error": [e.value for e in at.exception], "baris": len(blok.dataframe[0].value)}
+    at.radio(key="gabung_cara").set_value(gabung_berkas.SEMUA).run()
+    return isi
+
+
 def halaman_cetak_halaman(at):
     """Baca isi 🖨️ Halaman cetak (kalau ada di halaman ini): keadaan awal, lalu saat tidak ada kolom yang dipilih."""
     from src import halaman_cetak
@@ -232,6 +248,7 @@ def per_halaman():
             "excel": ekspor_excel_halaman(at),
             "cetak": halaman_cetak_halaman(at),
             "silang": tabel_silang_halaman(at),
+            "gabung": gabung_berkas_halaman(at),
         }
     return hasil
 
@@ -509,3 +526,20 @@ def test_halaman_cetak_bawaan_lalu_tanpa_kolom(per_halaman):
     assert isi["unduh"] == ["⬇️ Unduh halaman cetak (.html)"]
     assert not isi["kosong"]["error"] and isi["kosong"]["unduh"] == 0
     assert "minimal satu kolom" in isi["kosong"]["info"][0]
+
+
+def test_gabung_dua_berkas_bawaan_lalu_irisan(per_halaman):
+    from src import ekspor_excel, gabung_berkas
+    berisi = [isi["gabung"] for isi in per_halaman.values() if isi["gabung"]]
+    assert len(berisi) == 1, "gabung dua berkas ada di tepat satu halaman"
+    isi = berisi[0]
+    tabel = ekspor_excel.muat_tabel_semua()
+    assert isi["opsi"] == list(tabel) and isi["pelengkap"] == gabung_berkas.BERKAS_KANAN
+    kiri, kanan = tabel[gabung_berkas.BERKAS_KIRI], tabel[gabung_berkas.BERKAS_KANAN]
+    saran = gabung_berkas.saran_kunci(kiri, kanan)
+    assert isi["kunci"] == [k.label for k in saran]
+    hasil = gabung_berkas.gabung(kiri, kanan, saran[0].kiri, saran[0].kanan)
+    assert isi["caption"] == [gabung_berkas.PENGANTAR, gabung_berkas.teks_ringkasan(hasil)]
+    assert isi["unduh"] == ["⬇️ Unduh hasil gabungan (.csv)"]
+    assert not isi["irisan"]["error"]
+    assert isi["irisan"]["baris"] == min(hasil.berpasangan + hasil.baris_tambahan, gabung_berkas.MAKS_TAMPIL)
